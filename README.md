@@ -2,6 +2,27 @@
 
 Embed a WebRTC softphone in an HTML page or a React 19 app. The widget handles registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Your backend supplies a phone token for the signed-in user.
 
+![VoipAppz phone widget with a number field, dial pad, and Sign in button](docs/phone-preview.png)
+
+## How it connects
+
+```mermaid
+sequenceDiagram
+    participant Phone as Phone in the browser
+    participant App as Your backend
+    participant API as VoipAppz API
+    participant SIP as VoipAppz SIP gateway
+
+    Phone->>App: GET /api/phone-token with the app session
+    App->>App: Resolve the signed-in user's device
+    App->>API: GET /api/devices/{deviceUuid}/phone
+    API-->>App: Short-lived phone token
+    App-->>Phone: Token with Cache-Control no-store
+    Phone->>SIP: Register over secure WebSocket
+    Phone->>SIP: Send and receive WebRTC audio during a call
+    Note over Phone,App: Request a fresh token before it expires
+```
+
 ## 1. Install
 
 Install the package from the registry where your team distributes it.
@@ -121,3 +142,27 @@ Open the local URL printed by Vite. The [React example](example/main.jsx) shows 
 - **Manual token**. Paste a phone token or a backend token endpoint URL, select **Use token source**, and then **Sign in**. A pasted token is suitable for a short test. An endpoint can supply fresh tokens automatically.
 
 Verifying a call requires a VoipAppz device and browser microphone. Run `npm run build:example` to build the frontend into `example/dist`. A deployment of that build needs its own `/api/phone-token` route to use **Local backend** mode. Run `npm pack` to build a tarball for testing the package in another app.
+
+## Embed with Claude Code
+
+Open a terminal in **your app’s repository**, run `claude`, and paste the prompt below. If your app installs from a private registry or uses a package tarball, give Claude its registry name or local tarball path. Configure credentials in your app’s server environment or secret manager. [Claude Code quickstart](https://code.claude.com/docs/en/quickstart)
+
+```text
+Add the VoipAppz browser phone to this app. Read the integration guide at
+https://github.com/voipappz/phone first. If you cannot access it, ask me for
+the README or the local checkout path.
+
+1. Inspect this app's auth, backend routes, and frontend conventions.
+2. Add an authenticated GET /api/phone-token route. Use the app session to
+   find the current user's assigned VoipAppz device. From the server, call
+   GET /api/devices/{deviceUuid}/phone using server-side credentials. Return
+   { token } with Cache-Control: no-store. Use the app's existing error handling.
+3. Put the phone in the signed-in area. Use VoipPhone in React 19 or mountPhone
+   from @voipappz/phone/embed in plain JavaScript. Fetch a fresh phone token
+   through getPhoneToken, and tear down the phone when the user signs out.
+4. Use the SIP connection options in the guide if this deployment needs a WSS
+   fallback or custom ICE servers. Keep API credentials in server environment
+   variables and use placeholders in code and documentation.
+5. Run the app's tests and build. Verify the signed-out and token error states,
+   then tell me how to verify an inbound and outbound call with a test device.
+```

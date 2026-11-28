@@ -16,6 +16,7 @@
   },
   "files": [
     "dist",
+    "docs/phone-preview.png",
     "README.md",
     "LICENSE"
   ],
