@@ -1,49 +1,67 @@
-// Try the phone without writing a backend: paste a phone token, or the URL of
-// an endpoint that returns one. In your app, getPhoneToken calls YOUR backend
-// (see the README); never put an API login in the browser.
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Box, Button, Container, CssBaseline, Stack, TextField, Typography,
+  Box, Button, Container, CssBaseline, Link, Stack, TextField, Typography,
 } from '@mui/material';
 import { VoipPhone } from '@voipappz/phone';
+import { fetchPhoneToken } from './get-phone-token.js';
 
-function Example() {
+const sipOptions = {
+  registerExpires: 300,
+  // wssUrl: 'wss://sip.example.com:8443', // Fallback if the token omits it.
+  // iceServers: [{ urls: ['stun:stun.example.com:3478'] }],
+};
+
+function SupportPhone({ getPhoneToken = fetchPhoneToken }) {
+  return <VoipPhone getPhoneToken={getPhoneToken} options={sipOptions} autoConnect={false} />;
+}
+
+function ManualPhone() {
+  const [input, setInput] = useState('');
   const [source, setSource] = useState('');
-  const [started, setStarted] = useState(false);
 
-  // A URL is fetched (with the page's cookies, as your own backend would be);
-  // anything else is taken as the token itself.
-  const getPhoneToken = async () => {
-    const value = source.trim();
-    if (!/^https?:\/\//.test(value) && !value.startsWith('/')) return value;
-    const response = await fetch(value, { credentials: 'include' });
-    if (!response.ok) throw Object.assign(new Error(`Token endpoint returned HTTP ${response.status}`), { status: response.status });
-    return response.json();
-  };
+  if (source) {
+    const getPhoneToken = () => /^https?:\/\//.test(source) || source.startsWith('/')
+      ? fetchPhoneToken(source)
+      : source;
+    return (
+      <Stack spacing={2} alignItems="flex-start">
+        <SupportPhone getPhoneToken={getPhoneToken} />
+        <Button onClick={() => setSource('')}>Change token source</Button>
+      </Stack>
+    );
+  }
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>VoipAppz phone</Typography>
-      {started ? (
-        <Stack spacing={2} alignItems="flex-start">
-          <VoipPhone
-            getPhoneToken={getPhoneToken}
-            options={{ logLevel: 'debug' }}
-            onIncomingCall={(call) => console.log('incoming call', call)}
-            onCallEnded={(call) => console.log('call ended', call)}
-          />
-          <Button size="small" onClick={() => setStarted(false)}>Change token</Button>
-        </Stack>
-      ) : (
-        <Box component="form" onSubmit={(e) => { e.preventDefault(); if (source.trim()) setStarted(true); }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Paste a phone token from GET /api/devices/&lt;uuid&gt;/phone, or the URL of your backend endpoint that returns one.
-          </Typography>
-          <TextField fullWidth multiline minRows={3} label="Phone token or token URL" value={source} onChange={(e) => setSource(e.target.value)} />
-          <Button type="submit" variant="contained" sx={{ mt: 2 }} disabled={!source.trim()}>Start the phone</Button>
-        </Box>
-      )}
+    <Box component="form" onSubmit={(event) => {
+      event.preventDefault();
+      if (!input.trim()) return;
+      setSource(input.trim());
+      setInput('');
+    }}>
+      <TextField
+        fullWidth label="Phone token or endpoint URL" value={input}
+        onChange={(event) => setInput(event.target.value)}
+        slotProps={{ htmlInput: { autoComplete: 'off', spellCheck: false } }}
+        type="password"
+      />
+      <Button type="submit" variant="contained" sx={{ mt: 2 }} disabled={!input.trim()}>Use token source</Button>
+    </Box>
+  );
+}
+
+function Example() {
+  const [mode, setMode] = useState('backend');
+
+  return (
+    <Container component="main" maxWidth="sm" sx={{ py: 4 }}>
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>VoipAppz phone example</Typography>
+      <Link href="./embed.html">Plain HTML example</Link>
+      <Stack direction="row" spacing={1} sx={{ my: 2 }} role="group" aria-label="Phone token source">
+        <Button variant={mode === 'backend' ? 'contained' : 'outlined'} aria-pressed={mode === 'backend'} onClick={() => setMode('backend')}>Local backend</Button>
+        <Button variant={mode === 'manual' ? 'contained' : 'outlined'} aria-pressed={mode === 'manual'} onClick={() => setMode('manual')}>Manual token</Button>
+      </Stack>
+      {mode === 'backend' ? <SupportPhone /> : <ManualPhone />}
     </Container>
   );
 }

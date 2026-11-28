@@ -6,8 +6,6 @@ const src = fileURLToPath(new URL('./src/index.js', import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
-  // `npm run dev` serves example/ and imports the phone from source.
-  resolve: { alias: { '@voipappz/phone': src } },
   build: {
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,

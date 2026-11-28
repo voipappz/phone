@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VoipPhone, VoipPhoneProvider, useVoipPhone } from './index.js';
+import { mountPhone } from './embed.jsx';
 import { makeToken } from '../test/makeToken.js';
 
 // The SIP engine is replaced: these tests are about signing in, the screen and
@@ -44,6 +45,25 @@ describe('VoipPhone', () => {
     render(<VoipPhone getPhoneToken={getPhoneToken} autoConnect={false} />);
     await act(async () => {});
     expect(getPhoneToken).not.toHaveBeenCalled();
+  });
+
+  it('mounts in a plain DOM element and waits for the user to sign in', async () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const getPhoneToken = vi.fn(async () => token());
+    let phone;
+    try {
+      await act(async () => { phone = mountPhone(container, { getPhoneToken }); });
+      expect(getPhoneToken).not.toHaveBeenCalled();
+      expect(() => mountPhone(container, { getPhoneToken })).toThrow('already mounted');
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+      await waitFor(() => expect(engine.value.register).toHaveBeenCalledOnce());
+      await act(async () => { phone.destroy(); });
+      expect(container).toBeEmptyDOMElement();
+    } finally {
+      await act(async () => { phone?.destroy(); });
+      container.remove();
+    }
   });
 
   it('signs in under React Strict Mode', async () => {
