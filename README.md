@@ -143,6 +143,34 @@ Open the local URL printed by Vite. The [React example](example/main.jsx) shows 
 
 Verifying a call requires a VoipAppz device and browser microphone. Run `npm run build:example` to build the frontend into `example/dist`. A deployment of that build needs its own `/api/phone-token` route to use **Local backend** mode. Run `npm pack` to build a tarball for testing the package in another app.
 
+## End-to-end tests
+
+GitHub Actions runs the unit tests, example build, and Chromium smoke test on pull requests and pushes to `main`. The smoke test loads the built standalone module and checks token fetching, the denied-access state, and teardown. It uses no VoipAppz credentials.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+### Run a live call with real VoipAppz users
+
+In a test tenant, assign two ordinary portal users different WebRTC-ready devices in the same SIP domain. Use isolated test extensions and internal calling only. The live test signs in through the real VoipAppz API as both users, fetches each user's phone token, registers two Chromium sessions, places and answers the call, checks that both browsers receive non-silent RTP audio, then hangs up and signs out. Chromium supplies synthetic microphone audio.
+
+Create the `phone-e2e` environment in GitHub under **Settings → Environments** and limit deployments to `main`. Set these environment variables and secrets.
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Variable | `PHONE_E2E_API_ORIGIN` | HTTPS origin serving the test VoipAppz API and `/auth/user_login`. |
+| Variable | `PHONE_E2E_SIP_DOMAIN` | Exact SIP domain of the test devices, without a scheme or port. |
+| Secret | `PHONE_E2E_CALLER_EMAIL`, `PHONE_E2E_CALLER_PASSWORD` | Dedicated caller's portal login. |
+| Secret | `PHONE_E2E_CALLEE_EMAIL`, `PHONE_E2E_CALLEE_PASSWORD` | Dedicated callee's portal login. |
+| Secret, if required | `PHONE_E2E_CALLER_TRUSTED_DEVICE`, `PHONE_E2E_CALLEE_TRUSTED_DEVICE` | Trusted-device tokens enrolled through the normal MFA flow when test-tenant policy permits unattended sign-in. |
+
+Open **Actions → Live phone E2E → Run workflow** on `main`. The live job runs one call at a time, uses the secrets only in the test step, and keeps browser traces, video, and screenshots off. The runner needs access to the API, SIP WebSocket, and media endpoints. If the gateway checks WebSocket origins, allow `http://127.0.0.1:4581` on the test gateway.
+
+For a local live run, put the same keys in a git-ignored `.env.e2e` file and run `npm run test:e2e:live`. After source edits, run `npm run build` to refresh the bundle that both suites load.
+
 ## Embed with Claude Code
 
 Open a terminal in **your app’s repository**, run `claude`, and paste the prompt below. If your app installs from a private registry or uses a package tarball, give Claude its registry name or local tarball path. Configure credentials in your app’s server environment or secret manager. [Claude Code quickstart](https://code.claude.com/docs/en/quickstart)

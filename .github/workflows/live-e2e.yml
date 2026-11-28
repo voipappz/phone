@@ -1,0 +1,38 @@
+name: Live phone E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-phone-e2e
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.ref == 'refs/heads/main'
+    environment: phone-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:live
+        env:
+          PHONE_E2E_API_ORIGIN: ${{ vars.PHONE_E2E_API_ORIGIN }}
+          PHONE_E2E_SIP_DOMAIN: ${{ vars.PHONE_E2E_SIP_DOMAIN }}
+          PHONE_E2E_CALLER_EMAIL: ${{ secrets.PHONE_E2E_CALLER_EMAIL }}
+          PHONE_E2E_CALLER_PASSWORD: ${{ secrets.PHONE_E2E_CALLER_PASSWORD }}
+          PHONE_E2E_CALLER_TRUSTED_DEVICE: ${{ secrets.PHONE_E2E_CALLER_TRUSTED_DEVICE }}
+          PHONE_E2E_CALLEE_EMAIL: ${{ secrets.PHONE_E2E_CALLEE_EMAIL }}
+          PHONE_E2E_CALLEE_PASSWORD: ${{ secrets.PHONE_E2E_CALLEE_PASSWORD }}
+          PHONE_E2E_CALLEE_TRUSTED_DEVICE: ${{ secrets.PHONE_E2E_CALLEE_TRUSTED_DEVICE }}
