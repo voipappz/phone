@@ -14,6 +14,7 @@ Node 22 is required (`mise.toml`). If `node -v` is older, prefix commands with `
 - `npm run build`: the engine into `dist/`
 - `npm run build:example`: shadcn registry JSON into `example/public/r`, then the example app into `example/dist` (what GitHub Pages serves)
 - `npm run test:e2e`: Chromium smoke test against the built example, no credentials; run `npm run build:example` first
+- `bash test/consumer.sh`: installs the components into a brand-new shadcn app and builds it (about 3 minutes, needs network; CI runs it)
 - `npm run test:e2e:login`: one real user signs in and dials, needs `PHONE_E2E_LOGIN_EMAIL` and `PHONE_E2E_LOGIN_PASSWORD` in `.env.e2e`
 - `npm run test:e2e:live`: real call between two users, needs `.env.e2e`
 
