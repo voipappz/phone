@@ -75,6 +75,7 @@ function testPage(role) {
 <script type="module">
   import { mountPhone } from '/phone.js';
   const phone = mountPhone(document.querySelector('#phone'), {
+    diagnostics: ${role === 'smoke'},
     async getPhoneToken() {
       const response = await fetch('/api/phone-token/${role}', { cache: 'no-store' });
       const payload = await response.json();

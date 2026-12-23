@@ -36,3 +36,25 @@ jobs:
           PHONE_E2E_CALLEE_EMAIL: ${{ secrets.PHONE_E2E_CALLEE_EMAIL }}
           PHONE_E2E_CALLEE_PASSWORD: ${{ secrets.PHONE_E2E_CALLEE_PASSWORD }}
           PHONE_E2E_CALLEE_TRUSTED_DEVICE: ${{ secrets.PHONE_E2E_CALLEE_TRUSTED_DEVICE }}
+
+  login:
+    if: github.ref == 'refs/heads/main'
+    environment: phone-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:example
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:login
+        env:
+          PHONE_E2E_API_ORIGIN: ${{ vars.PHONE_E2E_API_ORIGIN }}
+          PHONE_E2E_LOGIN_EMAIL: ${{ secrets.PHONE_E2E_LOGIN_EMAIL }}
+          PHONE_E2E_LOGIN_PASSWORD: ${{ secrets.PHONE_E2E_LOGIN_PASSWORD }}

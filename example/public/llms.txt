@@ -1,0 +1,16 @@
+# VoipAppz Browser Phone (@voipappz/phone)
+
+> A WebRTC softphone for a web page or a React 19 app. One component registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
+
+To add the phone to an app, follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link.
+
+## Docs
+
+- [Integration skill](https://raw.githubusercontent.com/voipappz/phone/main/skills/voipappz-phone/SKILL.md): rules, token route, React and plain-JavaScript embeds, props, hook API, verification
+- [README](https://raw.githubusercontent.com/voipappz/phone/main/README.md): the full guide, security defaults, diagnostics, tests
+
+## Examples
+
+- [React examples](https://raw.githubusercontent.com/voipappz/phone/main/example/examples.jsx): click to call, call events, translated labels
+- [Plain HTML embed](https://raw.githubusercontent.com/voipappz/phone/main/example/embed-demo.js)
+- [Example token route](https://raw.githubusercontent.com/voipappz/phone/main/example/phone-token-route.js): one device, localhost only

@@ -8,6 +8,7 @@ const envDir = fileURLToPath(new URL('..', import.meta.url));
 
 export default defineConfig(({ mode }) => ({
   root,
+  base: './', // Works under a GitHub Pages project path.
   envDir,
   plugins: [
     react(),

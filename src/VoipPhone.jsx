@@ -10,6 +10,7 @@ import {
   Alert, Box, Button, Chip, IconButton, Paper, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import { VoipPhoneContext, VoipPhoneProvider, useVoipPhone } from './VoipPhoneProvider.jsx';
+import { PhoneDiagnostics } from './PhoneDiagnostics.jsx';
 
 export const DEFAULT_LABELS = {
   title: 'Phone',
@@ -68,11 +69,12 @@ function Keypad({ onKey }) {
   );
 }
 
-function PhonePanel({ labels, sx }) {
+function PhonePanel({ labels, sx, diagnostics }) {
   const L = mergeLabels(labels);
   const {
     status, call, muted, held, lastError, account, connected,
     dial, answer, hangup, sendDtmf, setMuted, setHeld, transferBlind, signIn, signOut,
+    getDiagnostics,
   } = useVoipPhone();
   const [number, setNumber] = useState('');
   const [showKeypad, setShowKeypad] = useState(false);
@@ -172,16 +174,17 @@ function PhonePanel({ labels, sx }) {
             : <Button fullWidth size="small" color="inherit" onClick={() => signOut().catch(() => {})}>{L.signOut}</Button>}
         </Stack>
       )}
+      {diagnostics && <PhoneDiagnostics labels={labels?.diagnostics} getDiagnostics={getDiagnostics} callActive={Boolean(live)} />}
     </Paper>
   );
 }
 
-export function VoipPhone({ labels, sx, ...providerProps }) {
+export function VoipPhone({ labels, sx, diagnostics = false, ...providerProps }) {
   const existing = useContext(VoipPhoneContext);
-  if (existing) return <PhonePanel labels={labels} sx={sx} />;
+  if (existing) return <PhonePanel labels={labels} sx={sx} diagnostics={diagnostics} />;
   return (
     <VoipPhoneProvider {...providerProps}>
-      <PhonePanel labels={labels} sx={sx} />
+      <PhonePanel labels={labels} sx={sx} diagnostics={diagnostics} />
     </VoipPhoneProvider>
   );
 }

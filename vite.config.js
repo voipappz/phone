@@ -6,6 +6,8 @@ const src = fileURLToPath(new URL('./src/index.js', import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
+  // The examples import the package by name; tests run them against the source.
+  resolve: { alias: [{ find: /^@voipappz\/phone$/, replacement: src }] },
   build: {
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,
@@ -18,6 +20,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./test/setup.js'],
-    include: ['src/**/*.test.{js,jsx}'],
+    include: ['{src,example}/**/*.test.{js,jsx}'],
   },
 });
