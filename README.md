@@ -25,13 +25,13 @@ sequenceDiagram
 
 ## 1. Install
 
-Your app needs React 19, Tailwind, and shadcn/ui. One command copies the phone components into `components/voipappz/` and installs the `@voipappz/phone` engine from GitHub:
+Your app needs React 19, Tailwind, and shadcn/ui. One command copies the phone components into your components folder, under `voipappz/`, and installs the `@voipappz/phone` engine from GitHub:
 
 ```sh
-npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json
+npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json https://voipappz.github.io/phone/r/call-button.json
 ```
 
-To add a single piece, replace `phone` with its name from the [component list](#components). Without shadcn, install the engine alone with `npm install github:voipappz/phone` and build your interface on [`useVoipPhone()`](#the-hook).
+That is the phone panel and the click-to-call button. To add a single piece, use its name from the [component list](#components). Without shadcn, install the engine alone with `npm install github:voipappz/phone` and build your interface on [`useVoipPhone()`](#the-hook).
 
 Serve your app over HTTPS in production. `localhost` also works for development. The browser needs microphone access and connectivity to the SIP WebSocket endpoint.
 
@@ -58,7 +58,7 @@ async function getPhoneToken() {
   return response.json();
 }
 
-export function SignedInShell({ contact }) {
+export function SignedInShell({ contact }: { contact: { phone: string } }) {
   return (
     <VoipPhoneProvider getPhoneToken={getPhoneToken}>
       <CallButton number={contact.phone} />
