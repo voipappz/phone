@@ -1,0 +1,213 @@
+// The phone the way a CRM would use it: one provider, the phone panel, call
+// buttons next to records, and call events feeding the page.
+import { StrictMode, useState } from "react"
+import type { ReactNode } from "react"
+import { createRoot } from "react-dom/client"
+import { VoipPhoneProvider, type PhoneCall } from "@voipappz/phone"
+
+import "./shadcn.css"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { CallButton } from "@/components/voipappz/call-button"
+import { Phone } from "@/components/voipappz/phone"
+import { PhoneDiagnostics } from "@/components/voipappz/phone-diagnostics"
+import { fetchPhoneToken } from "./get-phone-token.js"
+import { loginPhoneToken } from "./login-phone-token.js"
+
+type GetPhoneToken = () => unknown
+type Mode = "login" | "manual" | "backend"
+
+const INSTALL = "npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json"
+const CONTACTS = [ // Replace with numbers from your CRM.
+  { name: "Dana Levi", team: "Sales", number: "100" },
+  { name: "Omar Haddad", team: "Support", number: "200" },
+]
+// A static deployment (GitHub Pages, Vercel) has no /api/phone-token route.
+const MODES: [Mode, string][] = [
+  ["login", "User login"],
+  ["manual", "Manual token"],
+  ...(import.meta.env.DEV ? ([["backend", "Local backend"]] as [Mode, string][]) : []),
+]
+const sipOptions = {
+  registerExpires: 300,
+  // wssUrl: 'wss://sip.example.com:8443', // Fallback if the token omits it.
+  // iceServers: [{ urls: ['stun:stun.example.com:3478'] }],
+}
+const field = "grid gap-1.5 text-sm font-medium"
+
+function LoginForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
+  return (
+    <form
+      className="grid max-w-sm gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        // The password stays in memory, for token renewal, until the page closes or the user changes.
+        const creds = Object.fromEntries(new FormData(event.currentTarget)) as Parameters<typeof loginPhoneToken>[0]
+        onSource(() => loginPhoneToken(creds))
+      }}
+    >
+      <label className={field}>
+        VoipAppz server
+        <Input required name="origin" type="url" defaultValue="https://switch.voipappz.io" />
+      </label>
+      <label className={field}>
+        Username
+        <Input required name="email" autoComplete="username" spellCheck={false} />
+      </label>
+      <label className={field}>
+        Password
+        <Input required name="password" type="password" autoComplete="current-password" />
+      </label>
+      <Button type="submit" className="justify-self-start">
+        Use this user
+      </Button>
+      <p className="text-sm text-muted-foreground">Demo only. In your app the phone token comes from your own backend.</p>
+    </form>
+  )
+}
+
+function ManualForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
+  return (
+    <form
+      className="grid max-w-sm gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const source = String(new FormData(event.currentTarget).get("source")).trim()
+        const isEndpoint = /^https?:\/\//.test(source) || source.startsWith("/")
+        onSource(() => (isEndpoint ? fetchPhoneToken(source) : source))
+      }}
+    >
+      <label className={field}>
+        Phone token or endpoint URL
+        <Input required name="source" type="password" autoComplete="off" spellCheck={false} />
+      </label>
+      <Button type="submit" className="justify-self-start">
+        Use token source
+      </Button>
+    </form>
+  )
+}
+
+function Crm({ getPhoneToken, footer }: { getPhoneToken: GetPhoneToken; footer: ReactNode }) {
+  const [events, setEvents] = useState<string[]>([])
+  const log = (text: string) => setEvents((list) => [`${new Date().toLocaleTimeString()} ${text}`, ...list])
+  return (
+    <VoipPhoneProvider
+      getPhoneToken={getPhoneToken as () => string}
+      options={sipOptions}
+      autoConnect={false}
+      onIncomingCall={(call: PhoneCall) => log(`Incoming call from ${call.remote}`)}
+      onCallEnded={(call: PhoneCall) => log(`Call ended: ${call.direction} ${call.remote}`)}
+      onError={(error: Error) => log(`Error: ${error.message}`)}
+    >
+      <div className="grid items-start gap-8 md:grid-cols-[1fr_24rem]">
+        <div className="grid gap-8">
+          <section aria-labelledby="contacts" className="grid gap-3">
+            <h2 id="contacts" className="text-lg font-medium">
+              Contacts
+            </h2>
+            <ul className="divide-y rounded-lg border">
+              {CONTACTS.map((contact) => (
+                <li key={contact.number} className="flex items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{contact.name}</p>
+                    <p className="text-sm text-muted-foreground">{contact.team}</p>
+                  </div>
+                  <CallButton number={contact.number} aria-label={`Call ${contact.name} on ${contact.number}`} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section aria-labelledby="events" className="grid gap-3">
+            <h2 id="events" className="text-lg font-medium">
+              Call events
+            </h2>
+            {events.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Incoming calls, ended calls and sign-in errors appear here. A CRM would open the caller&apos;s record.
+              </p>
+            ) : (
+              <ul aria-label="Call events" className="grid gap-1 text-sm tabular-nums">
+                {events.map((text, index) => (
+                  <li key={events.length - index}>{text}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {footer}
+        </div>
+        <div className="grid gap-3">
+          <Phone />
+          <PhoneDiagnostics />
+        </div>
+      </div>
+    </VoipPhoneProvider>
+  )
+}
+
+function Example() {
+  const [mode, setMode] = useState<Mode>(import.meta.env.DEV ? "backend" : "login")
+  // A function in state: store it wrapped so React does not call it as an updater.
+  const [source, setSource] = useState<{ get: GetPhoneToken } | null>(null)
+  const getPhoneToken = mode === "backend" ? () => fetchPhoneToken() : source?.get
+
+  return (
+    <main className="mx-auto grid max-w-4xl gap-8 px-4 py-10">
+      <header className="grid gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">VoipAppz phone, as shadcn components</h1>
+        <p className="max-w-[65ch] text-muted-foreground">
+          Separate pieces you copy into your app and edit: a dialpad, call controls, an incoming-call panel, a
+          click-to-call button. They take your theme because they are built from your own shadcn primitives.
+        </p>
+        <pre className="overflow-x-auto rounded-lg border bg-muted px-3 py-2 text-sm">
+          <code>{INSTALL}</code>
+        </pre>
+        <p className="text-sm">
+          <a className="underline underline-offset-4" href="./llms.txt">
+            Instructions for LLMs
+          </a>
+        </p>
+      </header>
+
+      <div role="group" aria-label="Phone token source" className="flex flex-wrap gap-2">
+        {MODES.map(([key, label]) => (
+          <Button
+            key={key}
+            variant={mode === key ? "default" : "outline"}
+            aria-pressed={mode === key}
+            onClick={() => {
+              setMode(key)
+              setSource(null)
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
+      {getPhoneToken ? (
+        <Crm
+          key={mode}
+          getPhoneToken={getPhoneToken}
+          footer={
+            mode !== "backend" && (
+              <Button variant="ghost" className="justify-self-start" onClick={() => setSource(null)}>
+                Change token source
+              </Button>
+            )
+          }
+        />
+      ) : mode === "login" ? (
+        <LoginForm onSource={(get) => setSource({ get })} />
+      ) : (
+        <ManualForm onSource={(get) => setSource({ get })} />
+      )}
+    </main>
+  )
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Example />
+  </StrictMode>,
+)

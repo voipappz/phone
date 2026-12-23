@@ -1,16 +1,16 @@
 # VoipAppz Browser Phone (@voipappz/phone)
 
-> A WebRTC softphone for a web page or a React 19 app. One component registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
+> A WebRTC softphone for React 19 apps. The engine is a provider and a hook; the interface is shadcn/ui components copied into the host app. It registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
 
-To add the phone to an app, follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link.
+To add the phone to an app, follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link. In a shadcn/ui app the components install with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`.
 
 ## Docs
 
-- [Integration skill](https://raw.githubusercontent.com/voipappz/phone/main/skills/voipappz-phone/SKILL.md): rules, token route, React and plain-JavaScript embeds, props, hook API, verification
+- [Integration skill](https://raw.githubusercontent.com/voipappz/phone/main/skills/voipappz-phone/SKILL.md): rules, token route, provider props, shadcn components, hook API, verification
 - [README](https://raw.githubusercontent.com/voipappz/phone/main/README.md): the full guide, security defaults, diagnostics, tests
+- [Component registry](https://voipappz.github.io/phone/r/registry.json): every shadcn item and its files
 
 ## Examples
 
-- [React examples](https://raw.githubusercontent.com/voipappz/phone/main/example/examples.jsx): click to call, call events, translated labels
-- [Plain HTML embed](https://raw.githubusercontent.com/voipappz/phone/main/example/embed-demo.js)
+- [CRM-style example](https://raw.githubusercontent.com/voipappz/phone/main/example/main.tsx): provider, phone panel, click to call, call events, diagnostics
 - [Example token route](https://raw.githubusercontent.com/voipappz/phone/main/example/phone-token-route.js): one device, localhost only

@@ -1,8 +1,9 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { VoipPhone, VoipPhoneProvider, useVoipPhone } from './index.js';
-import { mountPhone } from './embed.jsx';
+import { VoipPhoneProvider, useVoipPhone } from './index.js';
+import { Phone } from '@/components/voipappz/phone';
+import { PhoneDiagnostics } from '@/components/voipappz/phone-diagnostics';
 import { makeToken } from '../test/makeToken.js';
 
 // The SIP engine is replaced: these tests are about signing in, the screen and
@@ -27,7 +28,15 @@ const fakeEngine = (overrides = {}) => ({
   ...overrides,
 });
 
-describe('VoipPhone', () => {
+// The provider, seen through the shadcn phone panel a host app would render.
+const VoipPhone = ({ diagnostics, ...props }) => (
+  <VoipPhoneProvider {...props}>
+    <Phone />
+    {diagnostics && <PhoneDiagnostics />}
+  </VoipPhoneProvider>
+);
+
+describe('VoipPhoneProvider', () => {
   beforeEach(() => { engine.value = fakeEngine(); });
 
   it('signs in with the token from getPhoneToken and registers with its claims', async () => {
@@ -64,25 +73,6 @@ describe('VoipPhone', () => {
     expect(screen.getByText('200')).toBeVisible();
     expect(screen.getByText('10 ms')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download report' })).toBeEnabled();
-  });
-
-  it('mounts in a plain DOM element and waits for the user to sign in', async () => {
-    const container = document.createElement('div');
-    document.body.append(container);
-    const getPhoneToken = vi.fn(async () => token());
-    let phone;
-    try {
-      await act(async () => { phone = mountPhone(container, { getPhoneToken }); });
-      expect(getPhoneToken).not.toHaveBeenCalled();
-      expect(() => mountPhone(container, { getPhoneToken })).toThrow('already mounted');
-      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-      await waitFor(() => expect(engine.value.register).toHaveBeenCalledOnce());
-      await act(async () => { phone.destroy(); });
-      expect(container).toBeEmptyDOMElement();
-    } finally {
-      await act(async () => { phone?.destroy(); });
-      container.remove();
-    }
   });
 
   it('signs in under React Strict Mode', async () => {
@@ -187,23 +177,16 @@ describe('VoipPhone', () => {
     expect(onCallEnded).toHaveBeenCalledWith(expect.objectContaining({ id: 'c2' }));
   });
 
-  it('uses your own labels', () => {
-    engine.value = fakeEngine({ status: 'registered' });
-    render(<VoipPhone getPhoneToken={async () => token()} autoConnect={false} labels={{ call: 'חייג', status: { registered: 'מוכן' } }} />);
-    expect(screen.getByRole('button', { name: 'חייג' })).toBeInTheDocument();
-    expect(screen.getByTestId('voip-phone-status')).toHaveTextContent('מוכן');
-  });
-
-  it('shares one provider: useVoipPhone and VoipPhone see the same phone', () => {
+  it('shares one provider: useVoipPhone and the components see the same phone', () => {
     engine.value = fakeEngine({ status: 'registered' });
     const Status = () => <span data-testid="mine">{useVoipPhone().status}</span>;
     render(
       <VoipPhoneProvider getPhoneToken={async () => token()} autoConnect={false}>
         <Status />
-        <VoipPhone />
+        <Phone />
       </VoipPhoneProvider>,
     );
     expect(screen.getByTestId('mine')).toHaveTextContent('registered');
-    expect(screen.getByTestId('voip-phone-status')).toHaveTextContent('Ready');
+    expect(screen.getByRole('status')).toHaveTextContent('Ready');
   });
 });

@@ -1,0 +1,76 @@
+import type { ReactNode } from "react"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, expect, it, vi } from "vitest"
+import { VoipPhoneProvider } from "@voipappz/phone"
+
+import { CallButton } from "./call-button"
+import { Phone } from "./phone"
+
+// A registered SIP engine: these tests are about the components reaching it.
+const engine = vi.hoisted(() => ({ value: null as any }))
+vi.mock("../../../src/sip/useSipPhone.js", () => ({ useSipPhone: () => engine.value }))
+vi.mock("../../../src/sip/useCallAlerts.js", () => ({ useCallAlerts: () => {} }))
+
+const call = (overrides = {}) => ({ id: "c1", direction: "inbound", remote: "305", state: "ringing", ...overrides })
+const mount = (ui: ReactNode) =>
+  render(
+    <VoipPhoneProvider getPhoneToken={vi.fn()} autoConnect={false}>
+      {ui}
+    </VoipPhoneProvider>,
+  )
+
+beforeEach(() => {
+  engine.value = {
+    status: "registered", call: null, muted: false, held: false, doNotDisturb: false, lastError: null, logs: [],
+    register: vi.fn(async () => {}), unregister: vi.fn(async () => {}),
+    dial: vi.fn(async () => {}), answer: vi.fn(async () => {}), hangup: vi.fn(async () => {}),
+    sendDtmf: vi.fn(), setMuted: vi.fn(), setHeld: vi.fn(async () => {}), transferBlind: vi.fn(async () => {}),
+  }
+})
+
+it("dials from the call button and from the dialpad", () => {
+  mount(<><CallButton number="200" /><Phone /></>)
+  fireEvent.click(screen.getByRole("button", { name: "200" }))
+  expect(engine.value.dial).toHaveBeenCalledWith("200")
+
+  fireEvent.click(screen.getByRole("button", { name: "7" }))
+  fireEvent.click(screen.getByRole("button", { name: "Star" }))
+  fireEvent.click(screen.getByRole("button", { name: "Call" }))
+  expect(engine.value.dial).toHaveBeenLastCalledWith("7*")
+})
+
+it("offers Answer and Decline only while an incoming call rings", () => {
+  engine.value.call = call()
+  mount(<Phone />)
+  expect(screen.getByRole("alert")).toHaveTextContent("Incoming call305")
+  expect(screen.queryByRole("button", { name: "Hang up" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Answer" }))
+  expect(engine.value.answer).toHaveBeenCalledOnce()
+})
+
+it("sends keypad tones and shows controls on a connected call", () => {
+  engine.value.call = call({ direction: "outbound", state: "active", connectedAt: Date.now() })
+  mount(<><CallButton number="200" /><Phone /></>)
+  expect(screen.getByRole("button", { name: "200" })).toBeDisabled()
+  expect(screen.queryByRole("button", { name: "Call" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "5" }))
+  expect(engine.value.sendDtmf).toHaveBeenCalledWith("5")
+  fireEvent.click(screen.getByRole("button", { name: "Mute" }))
+  expect(engine.value.setMuted).toHaveBeenCalledWith(true)
+  fireEvent.click(screen.getByRole("button", { name: "Hang up" }))
+  expect(engine.value.hangup).toHaveBeenCalledOnce()
+})
+
+it("allows a new call as soon as the last one has ended", () => {
+  engine.value.call = call({ direction: "outbound", state: "ended" })
+  mount(<><CallButton number="200" /><Phone /></>)
+  expect(screen.getByRole("button", { name: "200" })).toBeEnabled()
+  expect(screen.getByText("Call ended")).toBeInTheDocument()
+})
+
+it("never submits a form it sits in", () => {
+  const onSubmit = vi.fn((event) => event.preventDefault())
+  mount(<form onSubmit={onSubmit}><CallButton number="200" /></form>)
+  fireEvent.click(screen.getByRole("button", { name: "200" }))
+  expect(onSubmit).not.toHaveBeenCalled()
+})
