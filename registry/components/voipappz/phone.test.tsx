@@ -5,6 +5,8 @@ import { VoipPhoneProvider } from "@voipappz/phone"
 
 import { CallButton } from "./call-button"
 import { Phone } from "./phone"
+import { PhoneCalls } from "./phone-calls"
+import { PhonePresence } from "./phone-presence"
 
 // A registered SIP engine: these tests are about the components reaching it.
 const engine = vi.hoisted(() => ({ value: null as any }))
@@ -24,7 +26,7 @@ beforeEach(() => {
     status: "registered", call: null, muted: false, held: false, doNotDisturb: false, lastError: null, logs: [],
     register: vi.fn(async () => {}), unregister: vi.fn(async () => {}),
     dial: vi.fn(async () => {}), answer: vi.fn(async () => {}), hangup: vi.fn(async () => {}),
-    sendDtmf: vi.fn(), setMuted: vi.fn(), setHeld: vi.fn(async () => {}), transferBlind: vi.fn(async () => {}),
+    sendDtmf: vi.fn(), setMuted: vi.fn(), setDoNotDisturb: vi.fn(), setHeld: vi.fn(async () => {}), transferBlind: vi.fn(async () => {}),
   }
 })
 
@@ -66,6 +68,26 @@ it("allows a new call as soon as the last one has ended", () => {
   mount(<><CallButton number="200" /><Phone /></>)
   expect(screen.getByRole("button", { name: "200" })).toBeEnabled()
   expect(screen.getByText("Call ended")).toBeInTheDocument()
+})
+
+it("shows the host's status and recent calls, and calls back", () => {
+  const onChange = vi.fn()
+  mount(
+    <Phone
+      presence={<PhonePresence statuses={{ available: "Available", on_break: "On break" }} value="available" onChange={onChange} />}
+      calls={<PhoneCalls calls={[{ id: "1", direction: "inbound", remote: "300", name: "Dana" }]} />}
+    />,
+  )
+  const status = screen.getByRole("combobox", { name: "Your status" })
+  fireEvent.change(status, { target: { value: "on_break" } })
+  expect(onChange).toHaveBeenCalledWith("on_break")
+  fireEvent.change(status, { target: { value: "dnd" } })
+  expect(engine.value.setDoNotDisturb).toHaveBeenLastCalledWith(true)
+  expect(onChange).toHaveBeenCalledOnce() // do not disturb is the phone's own, not the host's
+
+  fireEvent.click(screen.getByRole("button", { name: "Calls" }))
+  fireEvent.click(screen.getByRole("button", { name: "Call Dana" }))
+  expect(engine.value.dial).toHaveBeenCalledWith("300")
 })
 
 it("never submits a form it sits in", () => {

@@ -11,9 +11,7 @@
       "dependencies": [
         "@voipappz/phone@github:voipappz/phone"
       ],
-      "registryDependencies": [
-        "badge"
-      ],
+      "registryDependencies": [],
       "files": [
         {
           "path": "registry/components/voipappz/phone-status.tsx",
@@ -181,12 +179,50 @@
       ]
     },
     {
+      "name": "phone-presence",
+      "type": "registry:component",
+      "title": "Phone Presence",
+      "description": "Agent-status picker with the phone's do not disturb; your app supplies and saves the other statuses.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-presence.tsx",
+          "type": "registry:component",
+          "target": "@components/voipappz/phone-presence.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone-calls",
+      "type": "registry:component",
+      "title": "Phone Calls",
+      "description": "Recent calls with call-back, from a list your app supplies.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-calls.tsx",
+          "type": "registry:component",
+          "target": "@components/voipappz/phone-calls.tsx"
+        }
+      ]
+    },
+    {
       "name": "phone",
       "type": "registry:block",
       "title": "Phone",
       "description": "The whole phone in one panel, composed from the separate pieces.",
       "dependencies": [
-        "@voipappz/phone@github:voipappz/phone"
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
       ],
       "registryDependencies": [
         "https://voipappz.github.io/phone/r/phone-status.json",

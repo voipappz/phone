@@ -1,6 +1,6 @@
 import { useVoipPhone, type PhoneStatus as Status } from "@voipappz/phone"
 
-import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 
 const LABELS: Record<Status, string> = {
   idle: "Signed out",
@@ -15,10 +15,11 @@ const LABELS: Record<Status, string> = {
 export function PhoneStatus({ className }: { className?: string }) {
   const { status, doNotDisturb } = useVoipPhone()
   const dnd = status === "registered" && doNotDisturb
-  const variant = dnd ? "outline" : status === "registered" ? "default" : status === "failed" ? "destructive" : "secondary"
+  const dot = dnd || status === "failed" ? "bg-destructive" : status === "registered" ? "bg-green-500" : "bg-muted-foreground"
   return (
-    <Badge role="status" variant={variant} className={className}>
+    <p role="status" className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", dot)} />
       {dnd ? "Do not disturb" : LABELS[status]}
-    </Badge>
+    </p>
   )
 }

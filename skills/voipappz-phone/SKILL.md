@@ -69,7 +69,7 @@ This copies the components into `components/voipappz/` and installs `@voipappz/p
 
 | Component | Name to add | Use |
 | --- | --- | --- |
-| `Phone` | `phone` | The whole phone panel. Brings every piece below except the last two |
+| `Phone` | `phone` | The whole phone panel. Brings every piece below except the last four. Optional slots: `presence` and `calls` (adds Calls and Dialpad tabs) |
 | `IncomingCall` | `incoming-call` | Ringing call with Answer and Decline; render it somewhere always visible |
 | `CallControls` | `call-controls` | Current call, timer, mute, hold, hang up |
 | `Dialpad` | `dialpad` | Number entry and Call; keypad tones during a call |
@@ -79,6 +79,8 @@ This copies the components into `components/voipappz/` and installs `@voipappz/p
 | `PhoneError` | `phone-error` | Latest error |
 | `CallButton` | `call-button` | Click to call: `<CallButton number={contact.phone} />` on any record |
 | `PhoneDiagnostics` | `phone-diagnostics` | Connection and audio diagnostics with a downloadable report |
+| `PhonePresence` | `phone-presence` | Agent-status picker: `<PhonePresence statuses={{ key: "Label" }} value={status} onChange={save} />`. Do not disturb is built in; the host supplies and saves the rest |
+| `PhoneCalls` | `phone-calls` | Recent calls with call-back: `<PhoneCalls calls={[{ id, direction, remote, name?, time? }]} />`. The phone keeps no history; the host supplies it |
 
 Render them anywhere under the provider. The copied files belong to the host app: restyle and translate them in place, following the app's conventions.
 

@@ -2,7 +2,7 @@
 
 A WebRTC softphone for React 19 apps, delivered the [shadcn/ui](https://ui.shadcn.com) way: the calling engine is a small package, and the interface is a set of components that the shadcn CLI copies into your app. They handle registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Your backend supplies a phone token for the signed-in user. Try it on the [example site](https://voipappz.github.io/phone/).
 
-![VoipAppz phone panel with a number field, dial pad, Call and Sign in buttons](docs/phone-preview.png)
+![VoipAppz phone panel with a status picker, number field, dial pad, green Call button and Calls and Dialpad tabs](docs/phone-preview.png)
 
 ## How it connects
 
@@ -84,8 +84,21 @@ Unmount the provider when the user logs out or switches devices. For server-rend
 | `PhoneStatus` | `phone-status` | Registration state, including do not disturb |
 | `PhoneError` | `phone-error` | The latest sign-in, connection or call error |
 | `PhoneDiagnostics` | `phone-diagnostics` | Connection states, audio statistics, microphone check, report download |
+| `PhonePresence` | `phone-presence` | Agent-status picker. Do not disturb is the phone's own; your app supplies and saves the other statuses |
+| `PhoneCalls` | `phone-calls` | Recent calls with call-back, from a list your app supplies |
 
-They are built from your own `Button`, `Input` and `Badge`, so they take your theme. Once copied they are yours: restyle the markup and translate the text in place. `phone` brings every piece except `call-button` and `phone-diagnostics`.
+They are built from your own `Button` and `Input`, so they take your theme; the only fixed colours are the green Call button and the status colours. Once copied they are yours: restyle the markup and translate the text in place. `phone` brings every piece except `call-button`, `phone-diagnostics`, `phone-presence` and `phone-calls`.
+
+`Phone` has two optional slots, laid out like the VoipAppz console phone. The phone keeps no agent status and no call history, so your app supplies both, from its API or from a live feed such as a WebSocket:
+
+```tsx
+<Phone
+  presence={<PhonePresence statuses={{ available: 'Available', on_break: 'On break' }} value={status} onChange={saveStatus} />}
+  calls={<PhoneCalls calls={recentCalls} />}
+/>
+```
+
+`calls` adds the **Calls** and **Dialpad** tabs. Add `className="dark"` to show the panel in your dark theme on a light page.
 
 ## Customize the integration
 
@@ -106,7 +119,7 @@ Every component reads the phone through `useVoipPhone()`, and your own code can 
 const { status, connected, account, call, muted, held, lastError, dial, answer, hangup } = useVoipPhone();
 ```
 
-It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer and a do-not-disturb switch have no component yet; build them on the hook. The package ships TypeScript types.
+It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer has no component yet; build it on the hook. The package ships TypeScript types.
 
 ### SIP.js settings
 
