@@ -12,9 +12,9 @@
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./registry/*"],
-      "@voipappz/phone/headless": ["./types/headless.d.ts"]
+      "@voipappz/phone": ["./types/index.d.ts"]
     }
   },
-  "include": ["registry", "types", "example/shadcn-demo.tsx"],
+  "include": ["registry", "types", "example/main.tsx"],
   "exclude": ["**/*.test.tsx"]
 }

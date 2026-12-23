@@ -1,8 +1,8 @@
 # VoipAppz Browser Phone
 
-Embed a WebRTC softphone in an HTML page or a React 19 app. The widget handles registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Your backend supplies a phone token for the signed-in user.
+A WebRTC softphone for React 19 apps, delivered the [shadcn/ui](https://ui.shadcn.com) way: the calling engine is a small package, and the interface is a set of components that the shadcn CLI copies into your app. They handle registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Your backend supplies a phone token for the signed-in user. Try it on the [example site](https://voipappz.github.io/phone/).
 
-![VoipAppz phone widget with a number field, dial pad, and Sign in button](docs/phone-preview.png)
+![VoipAppz phone panel with a number field, dial pad, Call and Sign in buttons](docs/phone-preview.png)
 
 ## How it connects
 
@@ -25,17 +25,13 @@ sequenceDiagram
 
 ## 1. Install
 
-Install the package from the registry where your team distributes it.
+Your app needs React 19, Tailwind, and shadcn/ui. One command copies the phone components into `components/voipappz/` and installs the `@voipappz/phone` engine from GitHub:
 
 ```sh
-npm install @voipappz/phone
+npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json
 ```
 
-The standalone browser module includes its dependencies. For the React component, use the host app’s React and React DOM 19 and install the UI peers if your app does not already provide them. They are optional peers, so npm does not add them for you; the [shadcn components](#shadcn-components) do not need them.
-
-```sh
-npm install @mui/material @emotion/react @emotion/styled
-```
+To add a single piece, replace `phone` with its name from the [component list](#components). Without shadcn, install the engine alone with `npm install github:voipappz/phone` and build your interface on [`useVoipPhone()`](#the-hook).
 
 Serve your app over HTTPS in production. `localhost` also works for development. The browser needs microphone access and connectivity to the SIP WebSocket endpoint.
 
@@ -43,72 +39,42 @@ Serve your app over HTTPS in production. `localhost` also works for development.
 
 Expose an authenticated, same-origin route such as `GET /api/phone-token` in your app. On the server, resolve the signed-in user’s assigned device, call `GET /api/devices/{deviceUuid}/phone` on VoipAppz, and return `{ "token": "…" }` with `Cache-Control: no-store`. Return an appropriate HTTP error if the user cannot use the device. Keep your VoipAppz API credentials on the server.
 
-The widget calls this endpoint on sign-in and before the token expires. Use a fresh token on each successful request. A phone token contains readable SIP credentials, so keep it out of logs, URLs, and persistent browser storage. The token expiry controls renewal in the widget. SIP credential rotation and revocation are managed separately on VoipAppz.
+The phone calls this endpoint on sign-in and before the token expires. Use a fresh token on each successful request. A phone token contains readable SIP credentials, so keep it out of logs, URLs, and persistent browser storage. The token expiry controls renewal in the phone. SIP credential rotation and revocation are managed separately on VoipAppz.
 
 ## 3. Render the phone
 
-### Plain HTML and JavaScript
+Mount one `VoipPhoneProvider` in your signed-in app shell and place the components anywhere below it. The registration and a live call then survive navigation.
 
-Copy `dist/voipappz-phone-embed.js` from the package into your site’s static assets. This is a standalone ES module.
-
-```html
-<div id="phone"></div>
-<script type="module">
-  import { mountPhone } from '/assets/voipappz-phone-embed.js';
-
-  const phone = mountPhone(document.getElementById('phone'), {
-    async getPhoneToken() {
-      const response = await fetch('/api/phone-token', { cache: 'no-store', redirect: 'error' });
-      if (!response.ok) {
-        throw Object.assign(new Error('Could not sign in to the phone'), {
-          status: response.status,
-        });
-      }
-      return response.json();
-    },
-  });
-
-  // Call phone.destroy() when the user signs out or this page section is removed.
-</script>
-```
-
-With a bundler, import `mountPhone` from `@voipappz/phone/embed`. Pass the same options and call callbacks shown below. The standalone embed waits for **Sign in** by default. Pass `autoConnect: true` to attempt sign-in when it mounts.
-
-### React
-
-```jsx
-import { VoipPhone } from '@voipappz/phone';
+```tsx
+import { VoipPhoneProvider } from '@voipappz/phone';
+import { Phone } from '@/components/voipappz/phone';
+import { CallButton } from '@/components/voipappz/call-button';
 
 async function getPhoneToken() {
   const response = await fetch('/api/phone-token', { cache: 'no-store', redirect: 'error' });
   if (!response.ok) {
-    const error = new Error('Could not sign in to the phone');
-    error.status = response.status;
-    throw error;
+    throw Object.assign(new Error('Could not sign in to the phone'), { status: response.status });
   }
   return response.json();
 }
 
-export function SupportPhone() {
-  return <VoipPhone getPhoneToken={getPhoneToken} />;
+export function SignedInShell({ contact }) {
+  return (
+    <VoipPhoneProvider getPhoneToken={getPhoneToken}>
+      <CallButton number={contact.phone} />
+      <Phone />
+    </VoipPhoneProvider>
+  );
 }
 ```
 
-Render the phone in the signed-in area of your app and unmount it when the user logs out or switches devices. For server-rendered apps, put the phone inside a client component.
+Unmount the provider when the user logs out or switches devices. For server-rendered apps, put it inside a client component.
 
-### shadcn components
+### Components
 
-For an app built on [shadcn/ui](https://ui.shadcn.com) and Tailwind, such as a CRM, the phone also comes as separate components that the shadcn CLI copies into your source tree. They are built from your own `Button`, `Input` and `Badge`, so they take your theme, and they do not need Material UI. Try them on the [shadcn example page](https://voipappz.github.io/phone/shadcn.html).
-
-```sh
-npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json
-```
-
-That adds the whole phone panel and the pieces it is made of under `components/voipappz/`, and installs `@voipappz/phone` from GitHub. To add one piece, replace `phone` with its name.
-
-| Component | File | What it does |
+| Component | Add with | What it does |
 | --- | --- | --- |
-| `Phone` | `phone` | The whole phone in one panel |
+| `Phone` | `phone` | The whole phone in one panel, composed from the pieces below |
 | `CallButton` | `call-button` | Click to call a number from any record |
 | `IncomingCall` | `incoming-call` | Announces a ringing call with Answer and Decline |
 | `CallControls` | `call-controls` | The current call, its timer, mute, hold, hang up |
@@ -117,42 +83,37 @@ That adds the whole phone panel and the pieces it is made of under `components/v
 | `PhoneConnectButton` | `phone-connect-button` | Sign in and sign out |
 | `PhoneStatus` | `phone-status` | Registration state, including do not disturb |
 | `PhoneError` | `phone-error` | The latest sign-in, connection or call error |
+| `PhoneDiagnostics` | `phone-diagnostics` | Connection states, audio statistics, microphone check, report download |
 
-Mount one provider in your signed-in app shell and place the components anywhere below it:
-
-```tsx
-import { VoipPhoneProvider } from '@voipappz/phone/headless';
-import { Phone } from '@/components/voipappz/phone';
-import { CallButton } from '@/components/voipappz/call-button';
-
-<VoipPhoneProvider getPhoneToken={getPhoneToken}>
-  <CallButton number={contact.phone} />
-  <Phone />
-</VoipPhoneProvider>
-```
-
-`@voipappz/phone/headless` exports `VoipPhoneProvider`, `useVoipPhone` and the default options, with TypeScript types and no Material UI. The components are yours once copied: edit the markup and translate the text in place. Attended transfer and do-not-disturb controls are not included as components; build them on `useVoipPhone()`.
+They are built from your own `Button`, `Input` and `Badge`, so they take your theme. Once copied they are yours: restyle the markup and translate the text in place. `phone` brings every piece except `call-button` and `phone-diagnostics`.
 
 ## Customize the integration
 
-| Prop | Usage |
+| `VoipPhoneProvider` prop | Usage |
 | --- | --- |
+| `getPhoneToken` | Required. Returns the phone token or your token route's JSON. Throw an error with a `status` on failure. |
 | `autoConnect` | Set to `false` to wait for the user to select **Sign in**. Defaults to `true`. |
 | `alerts` | Set to `false` to disable ringtone, ringback, and browser notifications. Defaults to `true`. |
-| `diagnostics` | Show the diagnostics panel and report download. Defaults to `false`. |
-| `labels`, `sx` | Override widget text and Material UI styles. `labels.status` accepts per-status overrides. |
 | `options` | Configure SIP transport, WebRTC ICE, registration, and reconnect behavior. See below. |
-| `onIncomingCall`, `onCallEnded` | Receive the call object for those lifecycle events. |
-| `onError` | Receive errors fetching or parsing the phone token. The phone UI also displays SIP and media errors. |
+| `onIncomingCall`, `onCallEnded` | Receive the call object for those lifecycle events, for example to open the caller's record. |
+| `onError` | Receive errors fetching or parsing the phone token. `PhoneError` also displays SIP and media errors. |
 
-For a phone that stays connected across routes, mount one `VoipPhoneProvider` in your signed-in app shell. Render `<VoipPhone />` inside it and use `useVoipPhone()` from other components to read state or place calls. Pass the token callback and connection options to the provider.
+### The hook
+
+Every component reads the phone through `useVoipPhone()`, and your own code can too:
+
+```tsx
+const { status, connected, account, call, muted, held, lastError, dial, answer, hangup } = useVoipPhone();
+```
+
+It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer and a do-not-disturb switch have no component yet; build them on the hook. The package ships TypeScript types.
 
 ### SIP.js settings
 
-Pass connection settings to `mountPhone`, `VoipPhone`, or `VoipPhoneProvider` through `options`. The phone uses `wssUrl` for SIP.js transport when the token omits the endpoint and forwards `iceServers` to the WebRTC peer connection. The token supplies the SIP username, password, and domain.
+Pass connection settings to `VoipPhoneProvider` through `options`. The phone uses `wssUrl` for SIP.js transport when the token omits the endpoint and forwards `iceServers` to the WebRTC peer connection. The token supplies the SIP username, password, and domain.
 
 ```jsx
-<VoipPhone
+<VoipPhoneProvider
   getPhoneToken={getPhoneToken}
   options={{
     wssUrl: 'wss://sip.example.com:8443',
@@ -161,7 +122,9 @@ Pass connection settings to `mountPhone`, `VoipPhone`, or `VoipPhoneProvider` th
     reconnectMax: 5,
     reconnectDelayMs: 3000,
   }}
-/>
+>
+  …
+</VoipPhoneProvider>
 ```
 
 Replace the example hosts with your deployment’s endpoints. `registerExpires` sets the requested SIP registration lifetime in seconds. `reconnectMax` and `reconnectDelayMs` control the phone’s reconnect attempts. Set `logLevel` to `debug` to enable SIP.js console logs during development. To apply new connection settings immediately, reconnect the phone.
@@ -169,7 +132,7 @@ Replace the example hosts with your deployment’s endpoints. `registerExpires` 
 ### Security defaults
 
 - Keep API credentials on your authenticated backend. Resolve the device from the signed-in user's session and serve the token over HTTPS with `Cache-Control: no-store`. Serve the phone over HTTPS and configure the SIP gateway with `wss://`. Plain `ws://` is allowed only between loopback hosts for local development.
-- The widget disconnects, stops capture, and clears its SIP credentials when a token expires or the token endpoint denies access. Unmount the phone when the host app signs out. Enforce SIP credential expiry and revocation at the gateway as well. The current VoipAppz token contains a reusable device password until that password is rotated or revoked.
+- The phone disconnects, stops capture, and clears its SIP credentials when a token expires or the token endpoint denies access. Unmount the provider when the host app signs out. Enforce SIP credential expiry and revocation at the gateway as well. The current VoipAppz token contains a reusable device password until that password is rotated or revoked.
 - The phone requests microphone access when placing or answering a call or running the explicit microphone check. Set `options.autoAnswer` to `true` only when your SIP gateway authorizes and controls the auto-answer header. The default is `false`.
 - SIP.js message tracing and configuration dumps are disabled. Use the **Diagnostics** report when sharing information with support.
 
@@ -183,14 +146,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vite. The [React example](example/main.jsx) shows the embed and its SIP options. The [plain HTML example](example/embed.html) at `/embed.html` uses the same local token endpoint.
-
-The **Example** buttons switch between the integrations in [`example/examples.jsx`](example/examples.jsx):
-
-- **Basic**. The widget with SIP options and diagnostics.
-- **Click to call**. One `VoipPhoneProvider` with contact buttons that dial through `useVoipPhone()`.
-- **Call events**. `onIncomingCall`, `onCallEnded`, and `onError` feeding an on-page log, the hook point for a CRM screen-pop.
-- **Hebrew labels**. `labels` and `sx` overrides in a right-to-left container.
+Open the local URL printed by Vite. The [example](example/main.tsx) is laid out like a small CRM: a contact list with a `CallButton` on each row, a call-events log fed by `onIncomingCall`, `onCallEnded` and `onError`, and the `Phone` panel with `PhoneDiagnostics` under it. The components it renders are the ones in [`registry/components/voipappz/`](registry/components/voipappz/).
 
 The [Pages workflow](.github/workflows/pages.yml) publishes the same app to GitHub Pages on each push to `main`. Enable it once under **Settings → Pages → Source: GitHub Actions**. The hosted page has no backend, so it starts in **User login** mode. If your SIP gateway checks WebSocket origins, allow the Pages origin.
 
@@ -200,40 +156,41 @@ The [Pages workflow](.github/workflows/pages.yml) publishes the same app to GitH
 
 The button clones this repo and deploys the example app as a static site ([`vercel.json`](vercel.json)). It needs no environment variables: the page starts in **User login** mode, where each visitor signs in with their own VoipAppz username and password. The deployment has no `/api/phone-token` route on purpose. The [example route](example/phone-token-route.js) serves one configured device without checking who is asking, so on a public URL it would hand that device's SIP credentials to anyone. To serve tokens from your own deployment, add a route behind your app's sign-in first.
 
-- **Local backend**. Copy [`example/.env.example`](example/.env.example) to `.env.local` in the repository root. Fill in your HTTPS VoipAppz API origin, an API bearer token with access to the device, and the device UUID. Restart the dev server and select **Sign in**. The [example backend](example/phone-token-route.js) serves one configured device on localhost and fetches a fresh token on each request. In a deployed app, use an authenticated backend that resolves the device from the signed-in user.
+- **Local backend** (shown by `npm run dev` only). Copy [`example/.env.example`](example/.env.example) to `.env.local` in the repository root. Fill in your HTTPS VoipAppz API origin, an API bearer token with access to the device, and the device UUID. Restart the dev server and select **Sign in**. The [example backend](example/phone-token-route.js) serves one configured device on localhost and fetches a fresh token on each request. In a deployed app, use an authenticated backend that resolves the device from the signed-in user.
 - **User login**. Enter the VoipAppz server address and a user's username and password, select **Use this user**, and then **Sign in**. The page logs in from the browser, fetches the phone token for that user's extension, and logs out again ([`example/login-phone-token.js`](example/login-phone-token.js)). This is for the demo only: in your app, keep the exchange on your backend. Users that require a one-time code are not supported.
 - **Manual token**. Paste a phone token or a backend token endpoint URL, select **Use token source**, and then **Sign in**. A pasted token is suitable for a short test. An endpoint can supply fresh tokens automatically.
 
-Verifying a call requires a VoipAppz device and browser microphone. Run `npm run build:example` to build the frontend into `example/dist`. A deployment of that build needs its own `/api/phone-token` route to use **Local backend** mode. Run `npm pack` to build a tarball for testing the package in another app.
+Verifying a call requires a VoipAppz device and browser microphone. Run `npm run build:example` to build the frontend into `example/dist`. Built deployments show only **User login** and **Manual token**; point **Manual token** at your own token endpoint. Run `npm pack` to build a tarball for testing the package in another app.
 
 ### Verify SIP registration before calling
 
 1. Request a fresh token from `GET /api/devices/{deviceUuid}/phone` using an authorized VoipAppz API account. One WebRTC test device is enough to verify registration. This path works without a portal user login.
 2. Run `npm run dev` and open the local URL. Select **Manual token**, paste the returned `token`, select **Use token source**, then **Sign in**.
-3. Wait for **Ready** beside the device name. The widget shows this when SIP.js emits `RegistererState.Registered` after accepting the registrar's response to `REGISTER`. If the phone stays on **Connecting** or shows **Not registered** or **Connection failed**, check the token, SIP WebSocket endpoint, and registrar response before dialing.
+3. Wait for **Ready** beside the device name. The phone shows this when SIP.js emits `RegistererState.Registered` after accepting the registrar's response to `REGISTER`. If the phone stays on **Connecting** or shows **Not registered** or **Connection failed**, check the token, SIP WebSocket endpoint, and registrar response before dialing.
 
 For a protocol-level check, open the browser's Developer Tools before signing in. Under **Network → WS**, select the SIP WebSocket and look for the `200 OK` response whose `CSeq` matches the `REGISTER`. Treat the WebSocket messages as sensitive test data.
 
-In a React integration, read `const { connected, status, lastError } = useVoipPhone()` from a component inside `VoipPhoneProvider`. Enable your call controls when `connected` is `true`, which corresponds to `status === 'registered'`. In the built-in widget, the **Call** button also requires a destination number.
+In a React integration, read `const { connected, status, lastError } = useVoipPhone()` from a component inside `VoipPhoneProvider`. Enable your call controls when `connected` is `true`, which corresponds to `status === 'registered'`. The `Dialpad` **Call** button also requires a destination number.
 
 ### Debug registration and audio
 
-The React and plain HTML examples have **Diagnostics** enabled. To enable it in your own integration, render `<VoipPhone getPhoneToken={getPhoneToken} diagnostics />` or pass `diagnostics: true` to `mountPhone`.
+The example shows **Diagnostics** under the phone. For your own integration, add the `phone-diagnostics` component and render `<PhoneDiagnostics />` inside the provider.
 
 1. Before dialing, open **Diagnostics** and check **Phone token**, **SIP WebSocket**, and **SIP.js registration**. A healthy sign-in shows `accepted`, `Connected`, and `Registered`. **Initial REGISTER response** shows the final SIP response code when SIP.js reports it.
 2. Select **Check microphone** before a call to verify browser capture permission and availability. Capture stops as soon as the check finishes.
 3. Make an internal test call and leave **Diagnostics** open. While the call is active, compare sent and received audio packet counts on both phones. The panel also shows ICE state, inbound packet loss and jitter, and round-trip time when the browser reports them. A missing measurement is shown as `—`.
 4. Select **Download report** while the problem is visible. The JSON report includes connection states and numeric measurements and stays local until you share it. It excludes phone numbers, tokens, credentials, raw SIP messages, ICE addresses, and audio recordings.
 
-For a custom React UI, read `getDiagnostics` from `useVoipPhone()` during render and call `await getDiagnostics()` from an event handler to get a snapshot. The widget samples every two seconds while its panel is open.
+For a custom React UI, read `getDiagnostics` from `useVoipPhone()` during render and call `await getDiagnostics()` from an event handler to get a snapshot. `PhoneDiagnostics` samples every two seconds while its panel is open.
 
 ## End-to-end tests
 
-GitHub Actions runs the unit tests, example build, and Chromium smoke test on pull requests and pushes to `main`. The smoke test loads the built standalone module and checks token fetching, the denied-access state, and teardown. It uses no VoipAppz credentials.
+GitHub Actions runs the unit tests, example build, and Chromium smoke test on pull requests and pushes to `main`. The smoke test loads the built example app and checks token fetching, the denied-access state, the diagnostics report, and teardown. It uses no VoipAppz credentials.
 
 ```sh
 npm ci
 npx playwright install chromium
+npm run build:example
 npm run test:e2e
 ```
 
@@ -255,11 +212,11 @@ Open **Actions → Live phone E2E → Run workflow** on `main`. The live job run
 
 The same workflow has a one-user **login** job. It opens the built example app, signs in through **User login** with `PHONE_E2E_LOGIN_EMAIL` and `PHONE_E2E_LOGIN_PASSWORD` (environment secrets), waits for **Ready**, dials the user's own extension, and passes when the switch rings or answers the call. Set `PHONE_E2E_LOGIN_DIAL` to dial another number. Run it locally with `npm run build:example && npm run test:e2e:login`.
 
-For a local live run, put the same keys in a git-ignored `.env.e2e` file and run `npm run test:e2e:live`. After source edits, run `npm run build` to refresh the bundle that both suites load.
+For a local live run, put the same keys in a git-ignored `.env.e2e` file and run `npm run test:e2e:live`. After source edits, run `npm run build:example` to refresh the site that the suites load.
 
 ## Set it up with a coding agent
 
-This repo has an agent skill, [`skills/voipappz-phone`](skills/voipappz-phone/SKILL.md), that covers the token route, the React and plain-JavaScript embeds, click to call, the hook API, and verification. Install it into **your app's repository** with:
+This repo has an agent skill, [`skills/voipappz-phone`](skills/voipappz-phone/SKILL.md), that covers the token route, the shadcn components, click to call, the hook API, and verification. Install it into **your app's repository** with:
 
 ```sh
 npx skills add voipappz/phone --skill voipappz-phone
@@ -281,9 +238,11 @@ If you cannot access any of them, ask me for the README or the checkout path.
    find the current user's assigned VoipAppz device. From the server, call
    GET /api/devices/{deviceUuid}/phone using server-side credentials. Return
    { token } with Cache-Control: no-store. Use the app's existing error handling.
-3. Put the phone in the signed-in area. Use VoipPhone in React 19 or mountPhone
-   from @voipappz/phone/embed in plain JavaScript. Fetch a fresh phone token
-   through getPhoneToken, and tear down the phone when the user signs out.
+3. Put the phone in the signed-in area. In a shadcn app, add the components
+   with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`,
+   wrap the shell in VoipPhoneProvider and render Phone. Otherwise build the
+   controls on useVoipPhone(). Fetch a fresh phone token through
+   getPhoneToken, and unmount the provider when the user signs out.
 4. Use the SIP connection options in the guide if this deployment needs a WSS
    fallback or custom ICE servers. Keep API credentials in server environment
    variables and use placeholders in code and documentation.

@@ -1,7 +1,7 @@
 {
   "name": "@voipappz/phone",
   "version": "0.1.0",
-  "description": "VoipAppz WebRTC phone for React apps: one component, signed in with a short-lived phone token from your backend.",
+  "description": "VoipAppz WebRTC phone for React apps: a provider and hook, signed in with a short-lived phone token from your backend, with shadcn components for the UI.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -11,12 +11,10 @@
   "main": "./dist/voipappz-phone.js",
   "module": "./dist/voipappz-phone.js",
   "exports": {
-    ".": "./dist/voipappz-phone.js",
-    "./headless": {
-      "types": "./types/headless.d.ts",
-      "default": "./dist/voipappz-phone-headless.js"
-    },
-    "./embed": "./dist/voipappz-phone-embed.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/voipappz-phone.js"
+    }
   },
   "files": [
     "dist",
@@ -31,7 +29,7 @@
   "scripts": {
     "dev": "vite --config example/vite.config.js",
     "build:example": "shadcn build -o example/public/r && vite build --config example/vite.config.js",
-    "build": "vite build && vite build --config vite.embed.config.js",
+    "build": "vite build",
     "prepare": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -45,16 +43,10 @@
     "sip.js": "^0.21.2"
   },
   "peerDependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@mui/material": "^7.3.11",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@mui/material": "^7.3.11",
     "@playwright/test": "1.65.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.8.0",
@@ -76,15 +68,5 @@
     "vite": "^6.4.5",
     "vitest": "^5.1.0"
   },
-  "peerDependenciesMeta": {
-    "@emotion/react": {
-      "optional": true
-    },
-    "@emotion/styled": {
-      "optional": true
-    },
-    "@mui/material": {
-      "optional": true
-    }
-  }
+  "types": "./types/index.d.ts"
 }

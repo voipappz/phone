@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
 const src = fileURLToPath(new URL('./src/index.js', import.meta.url));
-const headless = fileURLToPath(new URL('./src/headless.js', import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
@@ -11,22 +10,16 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@voipappz\/phone$/, replacement: src },
-      { find: /^@voipappz\/phone\/headless$/, replacement: headless },
       { find: /^@\//, replacement: fileURLToPath(new URL('./registry/', import.meta.url)) }, // the shadcn components
     ],
   },
   build: {
     outDir: fileURLToPath(new URL('./dist', import.meta.url)),
     emptyOutDir: true,
-    // Two entries, one shared chunk: the widget and the headless entry use the same context.
-    lib: {
-      entry: { 'voipappz-phone': src, 'voipappz-phone-headless': headless },
-      formats: ['es'],
-      fileName: (_format, name) => `${name}.js`,
-    },
+    lib: { entry: src, formats: ['es'], fileName: () => 'voipappz-phone.js' },
     rollupOptions: {
       // Your app provides these; the phone never bundles its own copy.
-      external: [/^react($|\/)/, /^react-dom($|\/)/, /^@mui\//, /^@emotion\//, 'sip.js', 'jwt-decode'],
+      external: [/^react($|\/)/, /^react-dom($|\/)/, 'sip.js', 'jwt-decode'],
     },
   },
   test: {

@@ -1,4 +1,4 @@
-// Types for '@voipappz/phone/headless'. Hand-written: keep in step with
+// Types for '@voipappz/phone'. Hand-written: keep in step with
 // src/VoipPhoneProvider.jsx and the object src/sip/useSipPhone.js returns.
 import type { ReactNode } from 'react';
 
@@ -58,9 +58,38 @@ export interface VoipPhone {
   setHeld: (held: boolean) => Promise<void>;
   setDoNotDisturb: (on: boolean) => void;
   transferBlind: (target: string) => Promise<void>;
+  /** A snapshot of connection and audio state. Holds no numbers, tokens, credentials or addresses. */
+  getDiagnostics: () => Promise<PhoneDiagnosticsReport>;
 }
+
+export interface PhoneDiagnosticsReport {
+  reportVersion: number;
+  sampledAt: string;
+  tokenState: string;
+  status: PhoneStatus;
+  networkAvailable: boolean;
+  secureContext: boolean | null;
+  webRtcAvailable: boolean;
+  microphoneApiAvailable: boolean;
+  transportState: string | null;
+  registererState: string | null;
+  initialRegisterResponseCode: number | null;
+  media: {
+    peerState: string | null;
+    iceState: string | null;
+    packetsSent: number | null;
+    packetsReceived: number | null;
+    packetLossPercent: number | null;
+    jitterMs: number | null;
+    roundTripMs: number | null;
+  } | null;
+}
+
+export type MicrophoneCheck = 'available' | 'unavailable' | 'permission-denied' | 'failed';
 
 export function VoipPhoneProvider(props: VoipPhoneProviderProps): ReactNode;
 export function useVoipPhone(): VoipPhone;
 export const DEFAULT_OPTIONS: Required<Pick<PhoneOptions, 'registerExpires' | 'logLevel' | 'reconnectMax' | 'reconnectDelayMs' | 'autoAnswer'>>;
 export const DEFAULT_ICE_SERVERS: RTCIceServer[];
+/** Opens the microphone briefly to confirm capture works, then releases it. */
+export function checkMicrophone(): Promise<MicrophoneCheck>;

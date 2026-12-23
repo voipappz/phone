@@ -1,10 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { extname } from 'node:path';
 import { jwtDecode } from 'jwt-decode';
 
 const host = '127.0.0.1';
 const port = 4581;
-const bundle = await readFile(new URL('../../dist/voipappz-phone-embed.js', import.meta.url));
+// The built example app (npm run build:example): the page under test.
+const site = new URL('../../example/dist/', import.meta.url);
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 const roles = new Set(['caller', 'callee']);
 
 function sendJson(res, status, body) {
@@ -68,48 +71,30 @@ async function phoneToken(role, res) {
   }
 }
 
-function testPage(role) {
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Phone E2E</title></head>
-<body><main><div id="phone"></div><button id="remove">Remove phone</button></main>
-<script type="module">
-  import { mountPhone } from '/phone.js';
-  const phone = mountPhone(document.querySelector('#phone'), {
-    diagnostics: ${role === 'smoke'},
-    async getPhoneToken() {
-      const response = await fetch('/api/phone-token/${role}', { cache: 'no-store' });
-      const payload = await response.json();
-      if (!response.ok) throw Object.assign(new Error(payload.error), { status: response.status });
-      return payload;
-    },
-  });
-  document.querySelector('#remove').onclick = () => phone.destroy();
-</script></body></html>`;
-}
-
 createServer(async (req, res) => {
   const fetchSite = req.headers['sec-fetch-site'];
   if (req.headers.host !== `${host}:${port}` || (fetchSite && !['same-origin', 'none'].includes(fetchSite))) {
     return sendJson(res, 403, { error: 'The test server accepts localhost requests only.' });
   }
   if (req.method !== 'GET') return sendJson(res, 405, { error: 'Use GET with the test server.' });
-  if (req.url === '/phone.js') {
-    res.writeHead(200, { 'Content-Type': 'text/javascript' });
-    return res.end(bundle);
-  }
   if (req.url === '/api/phone-token/smoke') return sendJson(res, 403, { error: 'Phone access denied' });
 
-  const role = req.url === '/' ? 'smoke' : req.url?.split('/').at(-1);
-  if ((role === 'smoke' || roles.has(role)) && (req.url === '/' || req.url === `/${role}`)) {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(testPage(role));
-  }
+  const role = req.url?.split('/').at(-1);
   if (roles.has(role) && req.url === `/api/phone-token/${role}`) {
     try {
       return await phoneToken(role, res);
     } catch {
       return sendJson(res, 502, { error: 'Could not reach the VoipAppz API or read its response.' });
     }
+  }
+  const path = new URL(req.url, `http://${host}`).pathname;
+  const file = new URL(`.${path.endsWith('/') ? `${path}index.html` : path}`, site);
+  if (file.href.startsWith(site.href)) {
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': types[extname(file.pathname)] || 'application/octet-stream' });
+      return res.end(body);
+    } catch { /* fall through to 404 */ }
   }
   return sendJson(res, 404, { error: 'Unknown test route.' });
 }).listen(port, host);

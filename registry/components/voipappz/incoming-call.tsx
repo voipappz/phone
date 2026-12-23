@@ -1,4 +1,4 @@
-import { useVoipPhone } from "@voipappz/phone/headless"
+import { useVoipPhone } from "@voipappz/phone"
 import { Phone, PhoneOff } from "lucide-react"
 
 import { cn } from "@/lib/utils"

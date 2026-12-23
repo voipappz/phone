@@ -23,7 +23,10 @@ async function newPhone(context) {
 }
 
 async function register(page, role) {
-  await page.goto(`/${role}`);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Manual token' }).click();
+  await page.getByLabel('Phone token or endpoint URL').fill(`/api/phone-token/${role}`);
+  await page.getByRole('button', { name: 'Use token source' }).click();
   const [response] = await Promise.all([
     page.waitForResponse((res) => new URL(res.url()).pathname === `/api/phone-token/${role}`),
     page.getByRole('button', { name: 'Sign in' }).click(),
@@ -36,7 +39,7 @@ async function register(page, role) {
   } catch {
     throw new Error(`${role}: could not decode the phone token`);
   }
-  await expect(page.getByTestId('voip-phone-status')).toHaveText('Ready', { timeout: 30_000 });
+  await expect(page.getByRole('region', { name: 'Phone' }).getByRole('status')).toHaveText('Ready', { timeout: 30_000 });
   return { device: claims.sub, username: String(claims.username ?? ''), domain: claims.domain };
 }
 
@@ -87,8 +90,8 @@ test('two real users register, call, exchange audio, and hang up', async ({ base
     await expect(callee.getByRole('button', { name: 'Call', exact: true })).toBeVisible();
     await caller.getByRole('button', { name: 'Sign out' }).click();
     await callee.getByRole('button', { name: 'Sign out' }).click();
-    await expect(caller.getByTestId('voip-phone-status')).toHaveText('Signed out');
-    await expect(callee.getByTestId('voip-phone-status')).toHaveText('Signed out');
+    await expect(caller.getByRole('region', { name: 'Phone' }).getByRole('status')).toHaveText('Signed out');
+    await expect(callee.getByRole('region', { name: 'Phone' }).getByRole('status')).toHaveText('Signed out');
   } finally {
     await calleeContext.close();
   }

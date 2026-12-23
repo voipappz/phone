@@ -1,4 +1,4 @@
-import { useVoipPhone, type PhoneStatus as Status } from "@voipappz/phone/headless"
+import { useVoipPhone, type PhoneStatus as Status } from "@voipappz/phone"
 
 import { Badge } from "@/components/ui/badge"
 

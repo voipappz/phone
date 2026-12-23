@@ -162,6 +162,25 @@
       ]
     },
     {
+      "name": "phone-diagnostics",
+      "type": "registry:component",
+      "title": "Phone Diagnostics",
+      "description": "Connection states, live audio statistics, a microphone check and a downloadable report.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-diagnostics.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/phone-diagnostics.tsx"
+        }
+      ]
+    },
+    {
       "name": "phone",
       "type": "registry:block",
       "title": "Phone",

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useVoipPhone } from "@voipappz/phone/headless"
+import { useVoipPhone } from "@voipappz/phone"
 import { LoaderCircle, LogIn, LogOut } from "lucide-react"
 
 import { Button } from "@/components/ui/button"

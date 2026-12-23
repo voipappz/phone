@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
   envDir,
   plugins: [
     react(),
-    tailwindcss(), // only shadcn.css imports Tailwind, so the Material UI pages are untouched
+    tailwindcss(),
     {
       name: 'example-phone-token',
       apply: 'serve',
@@ -24,20 +24,9 @@ export default defineConfig(({ mode }) => ({
   ],
   resolve: {
     alias: [
-      { find: '@voipappz/phone/headless', replacement: fileURLToPath(new URL('../src/headless.js', import.meta.url)) },
       { find: /^@\//, replacement: fileURLToPath(new URL('../registry/', import.meta.url)) },
-      { find: '@voipappz/phone/embed', replacement: fileURLToPath(new URL('../src/embed.jsx', import.meta.url)) },
       { find: '@voipappz/phone', replacement: fileURLToPath(new URL('../src/index.js', import.meta.url)) },
     ],
   },
   server: { host: '127.0.0.1' },
-  build: {
-    rollupOptions: {
-      input: {
-        react: fileURLToPath(new URL('./index.html', import.meta.url)),
-        embed: fileURLToPath(new URL('./embed.html', import.meta.url)),
-        shadcn: fileURLToPath(new URL('./shadcn.html', import.meta.url)),
-      },
-    },
-  },
 }));

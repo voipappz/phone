@@ -1,5 +1,5 @@
 import type * as React from "react"
-import { useVoipPhone } from "@voipappz/phone/headless"
+import { useVoipPhone } from "@voipappz/phone"
 import { Phone } from "lucide-react"
 
 import { Button } from "@/components/ui/button"

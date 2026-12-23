@@ -1,4 +1,4 @@
-import { useVoipPhone } from "@voipappz/phone/headless"
+import { useVoipPhone } from "@voipappz/phone"
 
 import { cn } from "@/lib/utils"
 

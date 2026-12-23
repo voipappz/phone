@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
-import { VoipPhoneProvider } from "@voipappz/phone/headless"
+import { VoipPhoneProvider } from "@voipappz/phone"
 
 import { CallButton } from "./call-button"
 import { Phone } from "./phone"
