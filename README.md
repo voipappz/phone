@@ -119,7 +119,26 @@ Every component reads the phone through `useVoipPhone()`, and your own code can 
 const { status, connected, account, call, muted, held, lastError, dial, answer, hangup } = useVoipPhone();
 ```
 
-It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer has no component yet; build it on the hook. The package ships TypeScript types.
+It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer has no component yet; build it on the hook.
+
+### Live events over the cable
+
+Calling runs over SIP. A VoipAppz node also publishes live events for a user over its ActionCable socket: calls ringing, answered and hung up, screen pops, and state changes. `useVoipCable` subscribes to them, with the same contract as the VoipAppz Chrome extension:
+
+```tsx
+const { status } = useVoipCable({
+  origin: 'https://switch.example',   // the socket goes to wss://switch.example/cable
+  token: session.token,               // the user's session token, from /auth/user_qr_login or /auth/user_login
+  userUuid: session.user.uuid,
+  onNotification: (event) => {
+    if (event.kind === 'tab') openRecord(event.url);                 // screen pop
+    if (event.kind === 'call') showCall(event.event, event.call);    // 'ringing' | 'answer' | 'hangup'
+  },
+  onState: (message) => updateAgentState(message),
+});
+```
+
+`status` is `off`, `connecting`, `connected`, `ready` (events are flowing) or `refused` (the token was rejected). The hook is optional and independent of `VoipPhoneProvider`. It needs the user's session token in the browser, which the phone-token route alone does not provide: hand it out from your backend only if your app already holds a user session with the VoipAppz API. Feed `PhonePresence` and `PhoneCalls` from these events to keep them current. The package ships TypeScript types.
 
 ### SIP.js settings
 
@@ -171,6 +190,7 @@ The button clones this repo and deploys the example app as a static site ([`verc
 
 - **Local backend** (shown by `npm run dev` only). Copy [`example/.env.example`](example/.env.example) to `.env.local` in the repository root. Fill in your HTTPS VoipAppz API origin, an API bearer token with access to the device, and the device UUID. Restart the dev server and select **Sign in**. The [example backend](example/phone-token-route.js) serves one configured device on localhost and fetches a fresh token on each request. In a deployed app, use an authenticated backend that resolves the device from the signed-in user.
 - **User login**. Enter the VoipAppz server address and a user's username and password, select **Use this user**, and then **Sign in**. The page logs in from the browser, fetches the phone token for that user's extension, and logs out again ([`example/login-phone-token.js`](example/login-phone-token.js)). This is for the demo only: in your app, keep the exchange on your backend. Users that require a one-time code are not supported.
+- **QR or sign-in code**. An admin issues a sign-in invitation for a user in the VoipAppz console (**Users → Sign-in QR**). Type its code, or paste the link its QR opens, select **Use this code**, then **Sign in**. The invitation works once and lasts ten minutes; the page trades it for a session at `POST /auth/user_qr_login` and keeps that session in memory to renew the phone token. Demo only, as above.
 - **Manual token**. Paste a phone token or a backend token endpoint URL, select **Use token source**, and then **Sign in**. A pasted token is suitable for a short test. An endpoint can supply fresh tokens automatically.
 
 Verifying a call requires a VoipAppz device and browser microphone. Run `npm run build:example` to build the frontend into `example/dist`. Built deployments show only **User login** and **Manual token**; point **Manual token** at your own token endpoint. Run `npm pack` to build a tarball for testing the package in another app.

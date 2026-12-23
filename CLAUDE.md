@@ -22,6 +22,7 @@ Node 22 is required (`mise.toml`). If `node -v` is older, prefix commands with `
 
 - `src/VoipPhoneProvider.jsx`: token sign-in, renewal, context. Its tests render it through the shadcn `Phone`.
 - `src/sip/useSipPhone.js`: the SIP.js engine. Unit tests mock it; only the live e2e exercises it.
+- `src/cable.js`: `useVoipCable`, the optional ActionCable client for live call events (contract: the Chrome extension's `CABLE_CONTRACT.md`).
 - `src/token.js`: phone-token parsing. `src/index.js`: the public API; its types are hand-written in `types/index.d.ts`.
 - `example/`: the CRM-style example page (`main.tsx`), example token route, `public/llms.txt` (an index that links to the skill). The e2e server serves its build.
 - `registry/components/voipappz/`: the shadcn components (TSX), listed in `registry.json` and installed by consumers with the shadcn CLI. `registry/components/ui/` and `registry/lib/` are dev copies of shadcn primitives, not shipped.

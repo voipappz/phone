@@ -3,3 +3,4 @@
 export { VoipPhoneProvider, useVoipPhone } from './VoipPhoneProvider.jsx';
 export { DEFAULTS as DEFAULT_OPTIONS, DEFAULT_ICE_SERVERS } from './sip/config.js';
 export { checkMicrophone } from './sip/diagnostics.js';
+export { useVoipCable } from './cable.js';

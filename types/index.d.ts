@@ -93,3 +93,29 @@ export const DEFAULT_OPTIONS: Required<Pick<PhoneOptions, 'registerExpires' | 'l
 export const DEFAULT_ICE_SERVERS: RTCIceServer[];
 /** Opens the microphone briefly to confirm capture works, then releases it. */
 export function checkMicrophone(): Promise<MicrophoneCheck>;
+
+/** What a cable notification asks for. */
+export type CableNotification =
+  | { kind: 'tab'; url: string }
+  | { kind: 'call'; event: 'ringing' | 'answer' | 'hangup'; call: Record<string, unknown> | undefined }
+  | { kind: 'other'; data: unknown };
+
+export interface VoipCableOptions {
+  /** The VoipAppz API origin, e.g. https://switch.example. The socket goes to wss://<host>/cable. */
+  origin?: string;
+  /** A cable URL, when it is not <origin>/cable. */
+  url?: string;
+  /** The user's session token, as POST /auth/user_qr_login or /auth/user_login returns it. */
+  token?: string | null;
+  userUuid?: string | null;
+  onNotification?: (notification: CableNotification) => void;
+  /** Raw messages of the user's StateChannel. */
+  onState?: (message: unknown) => void;
+}
+
+/**
+ * Live events for the signed-in user over a VoipAppz node's ActionCable: calls
+ * ringing, answered and hung up, screen pops, state changes. Optional, and
+ * separate from VoipPhoneProvider. `ready` means events are flowing.
+ */
+export function useVoipCable(options: VoipCableOptions): { status: 'off' | 'connecting' | 'connected' | 'ready' | 'refused' };
