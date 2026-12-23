@@ -3,7 +3,7 @@
 import { StrictMode, useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createRoot } from "react-dom/client"
-import { VoipPhoneProvider, useVoipPhone, type PhoneCall } from "@voipappz/phone"
+import { VoipPhoneProvider, useVoipCable, useVoipPhone, type PhoneCall, type VoipCableOptions } from "@voipappz/phone"
 
 import "./shadcn.css"
 import { Button } from "@/components/ui/button"
@@ -14,10 +14,10 @@ import { PhoneCalls, type RecentCall } from "@/components/voipappz/phone-calls"
 import { PhonePresence } from "@/components/voipappz/phone-presence"
 import { PhoneDiagnostics } from "@/components/voipappz/phone-diagnostics"
 import { fetchPhoneToken } from "./get-phone-token.js"
-import { loginPhoneToken } from "./login-phone-token.js"
+import { invitePhoneToken, loginPhoneToken } from "./login-phone-token.js"
 
 type GetPhoneToken = () => unknown
-type Mode = "login" | "manual" | "backend"
+type Mode = "login" | "code" | "manual" | "backend"
 
 const INSTALL = "npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json"
 const CONTACTS = [ // Replace with numbers from your CRM.
@@ -27,6 +27,7 @@ const CONTACTS = [ // Replace with numbers from your CRM.
 // A static deployment (GitHub Pages, Vercel) has no /api/phone-token route.
 const MODES: [Mode, string][] = [
   ["login", "User login"],
+  ["code", "QR or sign-in code"],
   ["manual", "Manual token"],
   ...(import.meta.env.DEV ? ([["backend", "Local backend"]] as [Mode, string][]) : []),
 ]
@@ -68,6 +69,38 @@ function LoginForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
   )
 }
 
+function CodeForm({ onSource, onCable }: { onSource: (get: GetPhoneToken) => void; onCable: (cable: VoipCableOptions) => void }) {
+  return (
+    <form
+      className="grid max-w-sm gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const { origin, code } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
+        // The same session also opens the cable, for live call events.
+        const onSession = (session: { token: string; user?: { uuid?: string } }) =>
+          onCable({ origin, token: session.token, userUuid: session.user?.uuid })
+        onSource(invitePhoneToken({ origin, code, onSession }))
+      }}
+    >
+      <label className={field}>
+        VoipAppz server
+        <Input required name="origin" type="url" defaultValue="https://switch.voipappz.io" />
+      </label>
+      <label className={field}>
+        Sign-in code or QR link
+        <Input required name="code" type="password" autoComplete="off" spellCheck={false} />
+      </label>
+      <Button type="submit" className="justify-self-start">
+        Use this code
+      </Button>
+      <p className="text-sm text-muted-foreground">
+        An admin issues the code in the VoipAppz console under Users, Sign-in QR. It works once and lasts ten minutes.
+        Type the code, or paste the link the QR opens.
+      </p>
+    </form>
+  )
+}
+
 function ManualForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
   return (
     <form
@@ -101,12 +134,20 @@ function ForgetOnSignOut({ onSignedOut }: { onSignedOut?: () => void }) {
   return null
 }
 
-function Crm({ getPhoneToken, footer, onSignedOut }: { getPhoneToken: GetPhoneToken; footer: ReactNode; onSignedOut?: () => void }) {
+function Crm({ getPhoneToken, footer, onSignedOut, cable }: { getPhoneToken: GetPhoneToken; footer: ReactNode; onSignedOut?: () => void; cable?: VoipCableOptions | null }) {
   const [events, setEvents] = useState<string[]>([])
   const log = (text: string) => setEvents((list) => [`${new Date().toLocaleTimeString()} ${text}`, ...list])
   // A CRM would load these from its API or a live feed; here they come from this page's own calls.
   const [recent, setRecent] = useState<RecentCall[]>([])
   const [agentStatus, setAgentStatus] = useState("available")
+  // Live events from the VoipAppz node, when the sign-in left a session to open the cable with.
+  const live = useVoipCable({
+    ...cable,
+    onNotification: (event) => {
+      if (event.kind === "call") log(`Cable: call ${event.event}`)
+      else if (event.kind === "tab") log(`Cable: screen pop ${event.url}`) // a CRM would open this record
+    },
+  })
   return (
     <VoipPhoneProvider
       getPhoneToken={getPhoneToken as () => string}
@@ -143,6 +184,11 @@ function Crm({ getPhoneToken, footer, onSignedOut }: { getPhoneToken: GetPhoneTo
             <h2 id="events" className="text-lg font-medium">
               Call events
             </h2>
+            {live.status !== "off" && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Live events (cable): {live.status}
+              </p>
+            )}
             {events.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Incoming calls, ended calls and sign-in errors appear here. A CRM would open the caller&apos;s record.
@@ -181,7 +227,12 @@ function Example() {
   const [mode, setMode] = useState<Mode>(import.meta.env.DEV ? "backend" : "login")
   // A function in state: store it wrapped so React does not call it as an updater.
   const [source, setSource] = useState<{ get: GetPhoneToken } | null>(null)
+  const [cable, setCable] = useState<VoipCableOptions | null>(null)
   const getPhoneToken = mode === "backend" ? () => fetchPhoneToken() : source?.get
+  const forget = () => {
+    setSource(null)
+    setCable(null)
+  }
 
   return (
     <main className="mx-auto grid max-w-4xl gap-8 px-4 py-10">
@@ -209,7 +260,7 @@ function Example() {
             aria-pressed={mode === key}
             onClick={() => {
               setMode(key)
-              setSource(null)
+              forget()
             }}
           >
             {label}
@@ -221,10 +272,11 @@ function Example() {
         <Crm
           key={mode}
           getPhoneToken={getPhoneToken}
-          onSignedOut={mode === "backend" ? undefined : () => setSource(null)}
+          onSignedOut={mode === "backend" ? undefined : forget}
+          cable={cable}
           footer={
             mode !== "backend" && (
-              <Button variant="ghost" className="justify-self-start" onClick={() => setSource(null)}>
+              <Button variant="ghost" className="justify-self-start" onClick={forget}>
                 Change token source
               </Button>
             )
@@ -232,6 +284,8 @@ function Example() {
         />
       ) : mode === "login" ? (
         <LoginForm onSource={(get) => setSource({ get })} />
+      ) : mode === "code" ? (
+        <CodeForm onSource={(get) => setSource({ get })} onCable={setCable} />
       ) : (
         <ManualForm onSource={(get) => setSource({ get })} />
       )}

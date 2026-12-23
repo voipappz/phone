@@ -104,6 +104,10 @@ function CallButton({ number }: { number: string }) {
 
 A call that has ended stays in `call` with `state: 'ended'` for about a second: treat `call && call.state !== 'ended'` as "on a call". Give every phone button `type="button"` so it never submits a surrounding form.
 
+## Optional: live events over the cable
+
+`useVoipCable({ origin, token, userUuid, onNotification, onState })` from `@voipappz/phone` subscribes to a VoipAppz node's ActionCable (`wss://<origin host>/cable`) for the signed-in user. `onNotification` receives `{ kind: 'call', event: 'ringing' | 'answer' | 'hangup', call }`, `{ kind: 'tab', url }` (a screen pop) or `{ kind: 'other', data }`. It returns `{ status }`: `off | connecting | connected | ready | refused`. It needs the user's VoipAppz session token (from `/auth/user_qr_login` or `/auth/user_login`) in the browser, so use it only when the host app already holds that session; it is not needed for calling.
+
 ## Runnable example
 
 - The CRM-style example page: https://github.com/voipappz/phone/blob/main/example/main.tsx
