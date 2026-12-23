@@ -12,10 +12,15 @@
   "module": "./dist/voipappz-phone.js",
   "exports": {
     ".": "./dist/voipappz-phone.js",
+    "./headless": {
+      "types": "./types/headless.d.ts",
+      "default": "./dist/voipappz-phone-headless.js"
+    },
     "./embed": "./dist/voipappz-phone-embed.js"
   },
   "files": [
     "dist",
+    "types",
     "docs/phone-preview.png",
     "README.md",
     "CLAUDE.md",
@@ -25,10 +30,11 @@
   "sideEffects": false,
   "scripts": {
     "dev": "vite --config example/vite.config.js",
-    "build:example": "vite build --config example/vite.config.js",
+    "build:example": "shadcn build -o example/public/r && vite build --config example/vite.config.js",
     "build": "vite build && vite build --config vite.embed.config.js",
     "prepare": "npm run build",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test --project=smoke",
     "test:e2e:live": "node --env-file-if-exists=.env.e2e ./node_modules/@playwright/test/cli.js test --project=live",
     "test:e2e:login": "node --env-file-if-exists=.env.e2e ./node_modules/@playwright/test/cli.js test --project=login",
@@ -50,13 +56,35 @@
     "@emotion/styled": "^11.14.0",
     "@mui/material": "^7.3.11",
     "@playwright/test": "1.65.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.8.0",
     "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.4.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "jsdom": "^30.1.3",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^7.1.2",
     "vite": "^6.4.5",
     "vitest": "^5.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@emotion/react": {
+      "optional": true
+    },
+    "@emotion/styled": {
+      "optional": true
+    },
+    "@mui/material": {
+      "optional": true
+    }
   }
 }

@@ -31,7 +31,7 @@ Install the package from the registry where your team distributes it.
 npm install @voipappz/phone
 ```
 
-The standalone browser module includes its dependencies. For the React component, use the host app’s React and React DOM 19 and install the UI peers if your app does not already provide them.
+The standalone browser module includes its dependencies. For the React component, use the host app’s React and React DOM 19 and install the UI peers if your app does not already provide them. They are optional peers, so npm does not add them for you; the [shadcn components](#shadcn-components) do not need them.
 
 ```sh
 npm install @mui/material @emotion/react @emotion/styled
@@ -95,6 +95,43 @@ export function SupportPhone() {
 ```
 
 Render the phone in the signed-in area of your app and unmount it when the user logs out or switches devices. For server-rendered apps, put the phone inside a client component.
+
+### shadcn components
+
+For an app built on [shadcn/ui](https://ui.shadcn.com) and Tailwind, such as a CRM, the phone also comes as separate components that the shadcn CLI copies into your source tree. They are built from your own `Button`, `Input` and `Badge`, so they take your theme, and they do not need Material UI. Try them on the [shadcn example page](https://voipappz.github.io/phone/shadcn.html).
+
+```sh
+npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json
+```
+
+That adds the whole phone panel and the pieces it is made of under `components/voipappz/`, and installs `@voipappz/phone` from GitHub. To add one piece, replace `phone` with its name.
+
+| Component | File | What it does |
+| --- | --- | --- |
+| `Phone` | `phone` | The whole phone in one panel |
+| `CallButton` | `call-button` | Click to call a number from any record |
+| `IncomingCall` | `incoming-call` | Announces a ringing call with Answer and Decline |
+| `CallControls` | `call-controls` | The current call, its timer, mute, hold, hang up |
+| `Dialpad` | `dialpad` | Number entry and Call; sends keypad tones during a call |
+| `TransferControl` | `transfer-control` | Blind transfer of the connected call |
+| `PhoneConnectButton` | `phone-connect-button` | Sign in and sign out |
+| `PhoneStatus` | `phone-status` | Registration state, including do not disturb |
+| `PhoneError` | `phone-error` | The latest sign-in, connection or call error |
+
+Mount one provider in your signed-in app shell and place the components anywhere below it:
+
+```tsx
+import { VoipPhoneProvider } from '@voipappz/phone/headless';
+import { Phone } from '@/components/voipappz/phone';
+import { CallButton } from '@/components/voipappz/call-button';
+
+<VoipPhoneProvider getPhoneToken={getPhoneToken}>
+  <CallButton number={contact.phone} />
+  <Phone />
+</VoipPhoneProvider>
+```
+
+`@voipappz/phone/headless` exports `VoipPhoneProvider`, `useVoipPhone` and the default options, with TypeScript types and no Material UI. The components are yours once copied: edit the markup and translate the text in place. Attended transfer and do-not-disturb controls are not included as components; build them on `useVoipPhone()`.
 
 ## Customize the integration
 

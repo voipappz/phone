@@ -1,0 +1,190 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "voipappz",
+  "homepage": "https://voipappz.github.io/phone/",
+  "items": [
+    {
+      "name": "phone-status",
+      "type": "registry:component",
+      "title": "Phone Status",
+      "description": "Badge showing the phone's registration state, including do not disturb.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [
+        "badge"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-status.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/phone-status.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone-error",
+      "type": "registry:component",
+      "title": "Phone Error",
+      "description": "The phone's latest sign-in, connection or call error.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-error.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/phone-error.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone-connect-button",
+      "type": "registry:component",
+      "title": "Phone Connect Button",
+      "description": "Signs the phone in or out.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-connect-button.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/phone-connect-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "dialpad",
+      "type": "registry:component",
+      "title": "Dialpad",
+      "description": "Number entry and Call; the keys send keypad tones during a call.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/dialpad.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/dialpad.tsx"
+        }
+      ]
+    },
+    {
+      "name": "call-controls",
+      "type": "registry:component",
+      "title": "Call Controls",
+      "description": "The current call with its timer, mute, hold and hang up.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/call-controls.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/call-controls.tsx"
+        }
+      ]
+    },
+    {
+      "name": "incoming-call",
+      "type": "registry:component",
+      "title": "Incoming Call",
+      "description": "Announces a ringing call with Answer and Decline.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/incoming-call.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/incoming-call.tsx"
+        }
+      ]
+    },
+    {
+      "name": "transfer-control",
+      "type": "registry:component",
+      "title": "Transfer Control",
+      "description": "Blind transfer of the connected call.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/transfer-control.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/transfer-control.tsx"
+        }
+      ]
+    },
+    {
+      "name": "call-button",
+      "type": "registry:component",
+      "title": "Call Button",
+      "description": "Click to call a number from any record.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/call-button.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/call-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "type": "registry:block",
+      "title": "Phone",
+      "description": "The whole phone in one panel, composed from the separate pieces.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [
+        "https://voipappz.github.io/phone/r/phone-status.json",
+        "https://voipappz.github.io/phone/r/phone-error.json",
+        "https://voipappz.github.io/phone/r/phone-connect-button.json",
+        "https://voipappz.github.io/phone/r/dialpad.json",
+        "https://voipappz.github.io/phone/r/call-controls.json",
+        "https://voipappz.github.io/phone/r/incoming-call.json",
+        "https://voipappz.github.io/phone/r/transfer-control.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone.tsx",
+          "type": "registry:component",
+          "target": "components/voipappz/phone.tsx"
+        }
+      ]
+    }
+  ]
+}

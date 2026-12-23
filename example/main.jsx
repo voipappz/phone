@@ -104,7 +104,7 @@ function Example() {
   return (
     <Container component="main" maxWidth="sm" sx={{ py: 4 }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>VoipAppz phone example</Typography>
-      <Link href="./embed.html">Plain HTML example</Link> · <Link href="./llms.txt">Instructions for LLMs</Link>
+      <Link href="./embed.html">Plain HTML example</Link> · <Link href="./shadcn.html">shadcn components</Link> · <Link href="./llms.txt">Instructions for LLMs</Link>
       <Choice label="Example" options={Object.fromEntries(Object.keys(EXAMPLES).map((name) => [name, name]))} value={example} onChange={setExample} />
       <Choice label="Phone token source" options={{ login: 'User login', backend: 'Local backend', manual: 'Manual token' }} value={mode} onChange={setMode} />
       {mode === 'backend' && <Phone getPhoneToken={() => fetchPhoneToken()} />}

@@ -27,7 +27,7 @@ Inspect the host app's auth, backend routes and frontend conventions first, and 
 
 ```sh
 npm install @voipappz/phone
-# React apps also need the UI peers if missing:
+# The VoipPhone widget needs the Material UI peers (optional peers; shadcn apps skip this):
 npm install @mui/material @emotion/react @emotion/styled
 ```
 
@@ -72,6 +72,14 @@ const phone = mountPhone(document.getElementById('phone'), { getPhoneToken });
 ```
 
 `VoipPhone` signs in on mount (`autoConnect` defaults to `true`); `mountPhone` waits for the user to select Sign in (`autoConnect` defaults to `false`).
+
+shadcn/ui apps (Tailwind, no Material UI): check for a `components.json` in the host app. If it has one, use the copied components instead of `VoipPhone`:
+
+```sh
+npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json
+```
+
+This copies `Phone`, `Dialpad`, `CallControls`, `IncomingCall`, `TransferControl`, `PhoneConnectButton`, `PhoneStatus` and `PhoneError` into `components/voipappz/` and installs the package from GitHub. Add `.../r/call-button.json` for click to call. Wrap the signed-in shell in `VoipPhoneProvider` from `@voipappz/phone/headless` (same props as below, typed, no Material UI) and render the components under it. The copied files belong to the host app: restyle and translate them in place.
 
 ## Props (VoipPhone, VoipPhoneProvider, mountPhone options)
 
