@@ -9,8 +9,9 @@ import {
   Inviter, Invitation, Registerer, RegistererState, SessionState, TransportState,
   UserAgent
 } from 'sip.js';
-import { loadSipConfig } from './config';
+import { loadSipConfig, sipWebSocketUrl } from './config';
 import { describeConnectionFailure } from './connectionError';
+import { readAudioDiagnostics, sipResponseCode } from './diagnostics.js';
 import { parseReferNotify, reduceTransferState, sipTargetAddress } from './transfer';
 
 // RegStatus: "idle" | "connecting" | "registered" | "unregistered" | "reconnecting" | "failed"
@@ -189,6 +190,7 @@ export function useSipPhone(overrides = {}) {
 
   const uaRef = useRef(null);
   const regRef = useRef(null);
+  const registerResponse = useRef(null);
   const sessionsRef = useRef(new Map());  // keyed by ctxid (uuid)
   const invitationRef = useRef(null);     // current ringing inbound
   const answeringRef = useRef(false);     // guards double-click accept
@@ -215,10 +217,7 @@ export function useSipPhone(overrides = {}) {
   const isReconnecting = useRef(false);
   const reconnectTimer = useRef(null);
 
-  // SIP.js log capture — SIP.js calls `logConnector` for every log line; we keep
-  // the last N in a ring buffer and surface them in the phone's Logs tab. State
-  // updates are throttled (<=4/s) so a chatty DEBUG stream during a call doesn't
-  // thrash React.
+  // Keep a bounded buffer of configured SDK and application log messages.
   const [logs, setLogs] = useState([]);
   const logsRef = useRef([]);
   const logFlushTimer = useRef(null);
@@ -228,7 +227,12 @@ export function useSipPhone(overrides = {}) {
       logFlushTimer.current = setTimeout(() => { logFlushTimer.current = null; setLogs(logsRef.current); }, 250);
     }
   }, []);
-  const clearLogs = useCallback(() => { logsRef.current = []; setLogs([]); }, []);
+  const clearLogs = useCallback(() => {
+    clearTimeout(logFlushTimer.current);
+    logFlushTimer.current = null;
+    logsRef.current = [];
+    setLogs([]);
+  }, []);
   const reportError = useCallback((category, error, fallback) => {
     const message = error instanceof Error && error.message ? error.message : fallback;
     setLastError(message);
@@ -263,6 +267,7 @@ export function useSipPhone(overrides = {}) {
     sessionsRef.current.set(info.id, session);
     setCall((current) => reduceCallState(current, { type: 'start', call: info }));
     session.stateChange.addListener((state) => {
+      if (sessionsRef.current.get(info.id) !== session) return;
       // Establishing is sip.js telling us the far end is ringing. We used to
       // infer that from invite() resolving, which only means the INVITE was
       // written to the wire — the Ionic app publishes 'progress' from this
@@ -331,7 +336,7 @@ export function useSipPhone(overrides = {}) {
     activeIdRef.current = callUuid;
     wireSession(invitation, { id: callUuid, direction: 'inbound', remote, state: 'ringing' });
 
-    if (vaMeta === 'auto_answer') {
+    if (cfgRef.current.autoAnswer && vaMeta === 'auto_answer') {
       invitation.accept({ sessionDescriptionHandlerOptions: { constraints: AUDIO_CONSTRAINTS } })
         .then(() => setCall((c) => reduceCallState(c, { type: 'connecting', id: callUuid })))
         .catch((error) => { reportError('sip.Invitation', error, 'Auto-answer failed'); });
@@ -355,6 +360,7 @@ export function useSipPhone(overrides = {}) {
       return;
     }
     const generation = ++uaGenerationRef.current;
+    registerResponse.current = null;
     // WebRTC must be available (secure context + browser support). If it isn't,
     // fail cleanly to 'failed' rather than throwing — the softphone is optional
     // and must never break the rest of the app.
@@ -378,10 +384,6 @@ export function useSipPhone(overrides = {}) {
       setStatus('failed');
       return;
     }
-    const domain = creds.domain || cfg.domain;
-    const uri = UserAgent.makeURI(`sip:${creds.username}@${domain}`);
-    if (!uri) { setLastError('Invalid SIP address'); setStatus('failed'); return; }
-
     // A reconnect replaces the previous UA. Generation checks below ensure
     // late events from the stopped transport cannot mutate the new one.
     const previousRegisterer = regRef.current;
@@ -390,22 +392,39 @@ export function useSipPhone(overrides = {}) {
     uaRef.current = null;
     try { await previousRegisterer?.unregister(); } catch { /* already disconnected */ }
     try { await previousUa?.stop(); } catch { /* already disconnected */ }
+    if (generation !== uaGenerationRef.current || manualDisconnect.current) return;
+
+    const server = sipWebSocketUrl(cfg.wssUrl);
+    if (!server) {
+      setLastError('Use a secure wss:// address for the SIP server');
+      setStatus('failed');
+      return;
+    }
+    const domain = creds.domain || cfg.domain;
+    const uri = UserAgent.makeURI(`sip:${creds.username}@${domain}`);
+    if (!uri) { setLastError('Invalid SIP address'); setStatus('failed'); return; }
 
     let ua;
     try {
       ua = new UserAgent({
         uri,
-        transportOptions: { server: cfg.wssUrl },
+        transportOptions: { server, traceSip: false },
         authorizationUsername: String(creds.username),
         authorizationPassword: creds.password,
         displayName: creds.displayName,
-        // Capture SIP.js logs at debug into the phone's Logs tab. Built-in console
-        // output stays at the configured level so dev tooling is unaffected.
-        logLevel: 'debug',
+        logLevel: cfg.logLevel,
+        logConfiguration: false,
         logBuiltinEnabled: cfg.logLevel === 'debug',
-        logConnector: (level, category, _label, content) => addLog(level, category, content),
+        logConnector: (level, category, _label, content) => {
+          if (generation === uaGenerationRef.current) addLog(level, category, content);
+        },
         sessionDescriptionHandlerFactoryOptions: { peerConnectionConfiguration: { iceServers: cfg.iceServers } },
-        delegate: { onInvite: (invitation) => handleIncomingCall(invitation) }
+        delegate: {
+          onInvite: (invitation) => {
+            if (generation === uaGenerationRef.current && !manualDisconnect.current) handleIncomingCall(invitation);
+            else void invitation.reject().catch(() => {});
+          },
+        },
       });
     } catch (err) {
       reportError('sip.UserAgent', err, 'Failed to create SIP user agent');
@@ -446,19 +465,21 @@ export function useSipPhone(overrides = {}) {
       if (s === RegistererState.Registered) {
         setLastError(null);
         setStatus('registered');
-        // Pre-prompt mic so the first call doesn't stall on permission.
-        // NB: optional chaining yields undefined when mediaDevices is missing,
-        // and `.then` on undefined throws a TypeError right here — inside a
-        // listener, where it is invisible. Call it only when it exists.
-        void navigator.mediaDevices?.getUserMedia?.({ audio: true })
-          ?.then((st) => st.getTracks().forEach((t) => t.stop()))
-          ?.catch((error) => { reportError('sip.Media', error, 'Microphone permission or device unavailable'); });
       } else if (s === RegistererState.Unregistered) {
         setStatus('unregistered');
       }
     });
+    const captureRegisterResponse = (response) => {
+      if (generation === uaGenerationRef.current) registerResponse.current = sipResponseCode(response);
+    };
     try {
-      await registerer.register();
+      await registerer.register({
+        requestDelegate: {
+          onAccept: captureRegisterResponse,
+          onRedirect: captureRegisterResponse,
+          onReject: captureRegisterResponse,
+        },
+      });
     } catch (error) {
       if (generation === uaGenerationRef.current) {
         reportError('sip.Registerer', error, 'SIP registration failed');
@@ -501,10 +522,16 @@ export function useSipPhone(overrides = {}) {
   const unregister = useCallback(async () => {
     manualDisconnect.current = true;      // suppress auto-reconnect (lines 133-150)
     uaGenerationRef.current++;
+    registerResponse.current = null;
     cancelReconnect();
-    try { await regRef.current?.unregister(); } catch { /* ignore */ }
-    try { await uaRef.current?.stop(); } catch { /* ignore */ }
+    const registerer = regRef.current;
+    const ua = uaRef.current;
+    credsRef.current = null;
     regRef.current = null; uaRef.current = null;
+    for (const session of [...sessionsRef.current.values(), consultSessionRef.current]) {
+      session?.sessionDescriptionHandler?.localMediaStream?.getTracks().forEach((track) => track.stop());
+    }
+    if (audioRef.current?.srcObject) audioRef.current.srcObject = null;
     sessionsRef.current.clear();
     hangupRequestedRef.current.clear();
     answeringRef.current = false;
@@ -518,7 +545,10 @@ export function useSipPhone(overrides = {}) {
     consultRef.current = null; setConsultInfo(null);
     setLastError(null);
     setStatus('idle');
-  }, [cancelReconnect, dispatchTransfer]);
+    clearLogs();
+    try { await registerer?.unregister(); } catch { /* already disconnected */ }
+    try { await ua?.stop(); } catch { /* already disconnected */ }
+  }, [cancelReconnect, clearLogs, dispatchTransfer]);
 
   const dial = useCallback(async (target, cfgOverrides = {}) => {
     const ua = uaRef.current;
@@ -680,22 +710,29 @@ export function useSipPhone(overrides = {}) {
   // in-dialog NOTIFY carrying a message/sipfrag status line, which sip.js routes
   // to `onNotify` for the duration of the transfer. Both are wired: the request
   // delegate catches an outright rejection, the NOTIFY handler decides success.
-  const referOptions = useCallback((kind, target) => {
-    // A REFER outliving its UA (reconnect, logout) must not touch the new one.
+  const referOptions = useCallback((kind, target, session) => {
     const generation = uaGenerationRef.current;
+    const consult = consultSessionRef.current;
+    const isCurrent = () => generation === uaGenerationRef.current
+      && sessionsRef.current.get(activeIdRef.current) === session;
+    let settled = false;
     const settle = (ok, reason) => {
-      if (generation !== uaGenerationRef.current) return;
+      if (settled || !isCurrent()) return;
+      settled = true;
       if (ok) {
         addLog('log', 'sip.Refer', `transfer to ${target} completed`);
         dispatchTransfer({ type: 'completed' });
         // The target owns the call now. Release both of our legs — the far end
         // may BYE us first, in which case endSession is a no-op.
-        const consultSession = consultSessionRef.current;
-        consultSessionRef.current = null;
-        void endSession(consultSession);
-        const id = activeIdRef.current;
-        void endSession(id ? sessionsRef.current.get(id) : null);
-        setTimeout(() => dispatchTransfer({ type: 'clear' }), CLEAR_DELAY_MS);
+        if (consultSessionRef.current === consult) {
+          consultSessionRef.current = null;
+          void endSession(consult);
+        }
+        void endSession(session);
+        const completed = transferRef.current;
+        setTimeout(() => {
+          if (transferRef.current === completed) dispatchTransfer({ type: 'clear' });
+        }, CLEAR_DELAY_MS);
         return;
       }
       addLog('warn', 'sip.Refer', `transfer to ${target} failed: ${reason}`);
@@ -707,11 +744,12 @@ export function useSipPhone(overrides = {}) {
     };
     return {
       requestDelegate: {
-        onAccept: () => addLog('log', 'sip.Refer', `REFER to ${target} accepted`),
+        onAccept: () => { if (!settled && isCurrent()) addLog('log', 'sip.Refer', `REFER to ${target} accepted`); },
         onReject: (response) => settle(false, `REFER rejected: ${statusLine(response)}`)
       },
       onNotify: (notification) => {
         void notification.accept().catch(() => { /* the subscription may already be gone */ });
+        if (settled || !isCurrent()) return;
         const result = parseReferNotify(notification.request.body);
         addLog('log', 'sip.Refer', `transfer NOTIFY ${result.code ?? 'unparsed'} ${result.reason}`.trim());
         if (!result.final) {
@@ -753,10 +791,12 @@ export function useSipPhone(overrides = {}) {
     const uri = resolveTarget(target);
     dispatchTransfer({ type: 'refer', kind: 'blind', target });
     try {
-      await session.refer(uri, referOptions('blind', target));
+      await session.refer(uri, referOptions('blind', target, session));
     } catch (error) {
-      const reason = reportError('sip.Refer', error, 'Transfer could not be started');
-      dispatchTransfer({ type: 'failed', reason });
+      if (sessionsRef.current.get(activeIdRef.current) === session) {
+        const reason = reportError('sip.Refer', error, 'Transfer could not be started');
+        dispatchTransfer({ type: 'failed', reason });
+      }
       throw error;
     }
   }, [establishedCall, resolveTarget, referOptions, dispatchTransfer, reportError, refuse]);
@@ -769,13 +809,14 @@ export function useSipPhone(overrides = {}) {
    */
   const startAttendedTransfer = useCallback(async (target) => {
     const ua = uaRef.current;
-    establishedCall();
+    const primary = establishedCall();
     if (!ua) { refuse('Not registered'); return; }   // refuse throws; the return is for the narrowing
     if (consultSessionRef.current) refuse('A consultation call is already in progress');
     const uri = resolveTarget(target);
     // Hold first: the caller must not hear the consultation. If the PBX refuses
     // the re-INVITE, abandon the transfer rather than dial over a live call.
     await setHeld(true);
+    if (ua !== uaRef.current || sessionsRef.current.get(activeIdRef.current) !== primary) return;
 
     const consultId = genId();
     const inviter = new Inviter(ua, uri, {
@@ -832,10 +873,12 @@ export function useSipPhone(overrides = {}) {
     dispatchTransfer({ type: 'refer', kind: 'attended', target });
     try {
       // Session (not URI) => sip.js builds Refer-To with ?Replaces=<consult dialog>.
-      await session.refer(consultSession, referOptions('attended', target));
+      await session.refer(consultSession, referOptions('attended', target, session));
     } catch (error) {
-      const reason = reportError('sip.Refer', error, 'Transfer could not be completed');
-      dispatchTransfer({ type: 'failed', reason });
+      if (sessionsRef.current.get(activeIdRef.current) === session) {
+        const reason = reportError('sip.Refer', error, 'Transfer could not be completed');
+        dispatchTransfer({ type: 'failed', reason });
+      }
       throw error;
     }
   }, [establishedCall, referOptions, dispatchTransfer, reportError, refuse]);
@@ -880,10 +923,27 @@ export function useSipPhone(overrides = {}) {
 
   useEffect(() => () => { void unregister(); }, [unregister]);
 
+  const getDiagnostics = useCallback(async () => {
+    const primary = sessionsRef.current.get(activeIdRef.current);
+    const consult = consultSessionRef.current;
+    const session = consult?.state === SessionState.Established ? consult : primary;
+    return {
+      status,
+      networkAvailable,
+      secureContext: globalThis.isSecureContext ?? null,
+      webRtcAvailable: typeof RTCPeerConnection !== 'undefined',
+      microphoneApiAvailable: typeof globalThis.navigator?.mediaDevices?.getUserMedia === 'function',
+      transportState: uaRef.current?.transport.state ?? null,
+      registererState: regRef.current?.state ?? null,
+      initialRegisterResponseCode: registerResponse.current,
+      media: await readAudioDiagnostics(session?.sessionDescriptionHandler?.peerConnection),
+    };
+  }, [status, networkAvailable]);
+
   return {
     status, call, muted, held, doNotDisturb, networkAvailable, lastError,
     register, unregister, dial, answer, hangup, sendDtmf, setMuted,
-    setHeld, setDoNotDisturb, logs, clearLogs,
+    setHeld, setDoNotDisturb, logs, clearLogs, getDiagnostics,
     transfer, consult, transferBlind, startAttendedTransfer, completeAttendedTransfer, cancelAttendedTransfer
   };
 }

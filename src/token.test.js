@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   settingsFromToken, tokenFrom, refreshDelayMs, withRetry, isPermanentTokenError,
-  REFRESH_BEFORE_S, MIN_REFRESH_MS,
+  REFRESH_BEFORE_S, MIN_REFRESH_MS, MAX_TIMEOUT_MS,
 } from './token.js';
 import { makeToken } from '../test/makeToken.js';
 
@@ -21,6 +21,12 @@ describe('settingsFromToken', () => {
     expect(() => settingsFromToken(makeToken({ ...claims, password: '' }), now)).toThrow(/SIP claims/);
     expect(() => settingsFromToken('not-a-jwt', now)).toThrow(/could not be read/);
   });
+
+  it('rejects invalid expiry types and control characters in the SIP address', () => {
+    expect(() => settingsFromToken(makeToken({ ...claims, exp: 'never' }), now)).toThrow(/invalid expiry/);
+    expect(() => settingsFromToken(makeToken({ ...claims, username: '305\r\nX-Test: value' }), now)).toThrow(/invalid SIP claims/);
+    expect(settingsFromToken(makeToken({ ...claims, display_name: 'Da\r\nna' }), now).displayName).toBe('Dana');
+  });
 });
 
 describe('tokenFrom', () => {
@@ -36,6 +42,7 @@ describe('refreshDelayMs', () => {
   it('renews REFRESH_BEFORE_S before expiry, never sooner than MIN_REFRESH_MS', () => {
     expect(refreshDelayMs(now + 3600, now * 1000)).toBe((3600 - REFRESH_BEFORE_S) * 1000);
     expect(refreshDelayMs(now + 10, now * 1000)).toBe(MIN_REFRESH_MS);
+    expect(refreshDelayMs(now + 100_000_000, now * 1000)).toBe(MAX_TIMEOUT_MS);
   });
 });
 

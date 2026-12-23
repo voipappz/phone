@@ -5,6 +5,8 @@ import {
 } from '@mui/material';
 import { VoipPhone } from '@voipappz/phone';
 import { fetchPhoneToken } from './get-phone-token.js';
+import { loginPhoneToken } from './login-phone-token.js';
+import { CallEvents, ClickToCall, CustomLabels } from './examples.jsx';
 
 const sipOptions = {
   registerExpires: 300,
@@ -13,10 +15,27 @@ const sipOptions = {
 };
 
 function SupportPhone({ getPhoneToken = fetchPhoneToken }) {
-  return <VoipPhone getPhoneToken={getPhoneToken} options={sipOptions} autoConnect={false} />;
+  return <VoipPhone getPhoneToken={getPhoneToken} options={sipOptions} autoConnect={false} diagnostics />;
 }
 
-function ManualPhone() {
+const EXAMPLES = {
+  Basic: SupportPhone,
+  'Click to call': ClickToCall,
+  'Call events': CallEvents,
+  'Hebrew labels': CustomLabels,
+};
+
+function Choice({ label, options, value, onChange }) {
+  return (
+    <Stack direction="row" spacing={1} useFlexGap sx={{ my: 2, flexWrap: 'wrap' }} role="group" aria-label={label}>
+      {Object.entries(options).map(([key, text]) => (
+        <Button key={key} variant={value === key ? 'contained' : 'outlined'} aria-pressed={value === key} onClick={() => onChange(key)}>{text}</Button>
+      ))}
+    </Stack>
+  );
+}
+
+function ManualPhone({ Phone }) {
   const [input, setInput] = useState('');
   const [source, setSource] = useState('');
 
@@ -26,7 +45,7 @@ function ManualPhone() {
       : source;
     return (
       <Stack spacing={2} alignItems="flex-start">
-        <SupportPhone getPhoneToken={getPhoneToken} />
+        <Phone getPhoneToken={getPhoneToken} />
         <Button onClick={() => setSource('')}>Change token source</Button>
       </Stack>
     );
@@ -50,18 +69,47 @@ function ManualPhone() {
   );
 }
 
+function LoginPhone({ Phone }) {
+  const [creds, setCreds] = useState(null);
+
+  if (creds) {
+    return (
+      <Stack spacing={2} alignItems="flex-start">
+        <Phone getPhoneToken={() => loginPhoneToken(creds)} />
+        <Button onClick={() => setCreds(null)}>Change user</Button>
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack component="form" spacing={2} onSubmit={(event) => {
+      event.preventDefault();
+      // The password stays in memory, for token renewal, until the page closes or the user changes.
+      setCreds(Object.fromEntries(new FormData(event.currentTarget)));
+    }}>
+      <TextField required name="origin" label="VoipAppz server" type="url" defaultValue="https://switch.voipappz.io" />
+      <TextField required name="email" label="Username" autoComplete="username" slotProps={{ htmlInput: { spellCheck: false } }} />
+      <TextField required name="password" label="Password" type="password" autoComplete="current-password" />
+      <Button type="submit" variant="contained" sx={{ alignSelf: 'flex-start' }}>Use this user</Button>
+    </Stack>
+  );
+}
+
 function Example() {
-  const [mode, setMode] = useState('backend');
+  // A static deployment (GitHub Pages) has no /api/phone-token route.
+  const [mode, setMode] = useState(import.meta.env.DEV ? 'backend' : 'login');
+  const [example, setExample] = useState('Basic');
+  const Phone = EXAMPLES[example];
 
   return (
     <Container component="main" maxWidth="sm" sx={{ py: 4 }}>
       <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>VoipAppz phone example</Typography>
-      <Link href="./embed.html">Plain HTML example</Link>
-      <Stack direction="row" spacing={1} sx={{ my: 2 }} role="group" aria-label="Phone token source">
-        <Button variant={mode === 'backend' ? 'contained' : 'outlined'} aria-pressed={mode === 'backend'} onClick={() => setMode('backend')}>Local backend</Button>
-        <Button variant={mode === 'manual' ? 'contained' : 'outlined'} aria-pressed={mode === 'manual'} onClick={() => setMode('manual')}>Manual token</Button>
-      </Stack>
-      {mode === 'backend' ? <SupportPhone /> : <ManualPhone />}
+      <Link href="./embed.html">Plain HTML example</Link> · <Link href="./llms.txt">Instructions for LLMs</Link>
+      <Choice label="Example" options={Object.fromEntries(Object.keys(EXAMPLES).map((name) => [name, name]))} value={example} onChange={setExample} />
+      <Choice label="Phone token source" options={{ login: 'User login', backend: 'Local backend', manual: 'Manual token' }} value={mode} onChange={setMode} />
+      {mode === 'backend' && <Phone getPhoneToken={() => fetchPhoneToken()} />}
+      {mode === 'manual' && <ManualPhone Phone={Phone} />}
+      {mode === 'login' && <LoginPhone Phone={Phone} />}
     </Container>
   );
 }

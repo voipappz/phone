@@ -21,6 +21,7 @@ const token = (claims = {}) => makeToken({
 const fakeEngine = (overrides = {}) => ({
   status: 'idle', call: null, muted: false, held: false, lastError: null, logs: [],
   register: vi.fn(async () => {}), unregister: vi.fn(async () => {}),
+  getDiagnostics: vi.fn(async () => ({ status: 'idle' })),
   dial: vi.fn(async () => {}), answer: vi.fn(async () => {}), hangup: vi.fn(async () => {}),
   sendDtmf: vi.fn(), setMuted: vi.fn(), setHeld: vi.fn(async () => {}), transferBlind: vi.fn(async () => {}),
   ...overrides,
@@ -45,6 +46,24 @@ describe('VoipPhone', () => {
     render(<VoipPhone getPhoneToken={getPhoneToken} autoConnect={false} />);
     await act(async () => {});
     expect(getPhoneToken).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Diagnostics' })).not.toBeInTheDocument();
+  });
+
+  it('shows SIP.js registration and media diagnostics only after the panel opens', async () => {
+    engine.value = fakeEngine({
+      status: 'registered',
+      getDiagnostics: vi.fn(async () => ({
+        status: 'registered', transportState: 'Connected', registererState: 'Registered', initialRegisterResponseCode: 200,
+        media: { packetsSent: 125, packetsReceived: 120, jitterMs: 10, packetLossPercent: 4 },
+      })),
+    });
+    render(<VoipPhone autoConnect={false} diagnostics />);
+    expect(engine.value.getDiagnostics).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Diagnostics' }));
+    expect(await screen.findByText('Registered')).toBeVisible();
+    expect(screen.getByText('200')).toBeVisible();
+    expect(screen.getByText('10 ms')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Download report' })).toBeEnabled();
   });
 
   it('mounts in a plain DOM element and waits for the user to sign in', async () => {
@@ -92,6 +111,53 @@ describe('VoipPhone', () => {
     expect(await screen.findByText('Forbidden')).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith(refused);
     expect(getPhoneToken).toHaveBeenCalledOnce();
+  });
+
+  it('disconnects when the token endpoint denies renewal', async () => {
+    vi.useFakeTimers();
+    try {
+      const getPhoneToken = vi.fn()
+        .mockResolvedValueOnce(token({ exp: Date.now() / 1000 + 10 }))
+        .mockRejectedValue(Object.assign(new Error('Forbidden'), { status: 403 }));
+      render(<VoipPhone getPhoneToken={getPhoneToken} />);
+      await act(async () => {});
+      expect(engine.value.register).toHaveBeenCalledOnce();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+      expect(engine.value.unregister).toHaveBeenCalledOnce();
+      expect(screen.queryByText('Dana')).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone access was denied');
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+      expect(getPhoneToken).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('disconnects at expiry and ignores a renewal that returns after expiry', async () => {
+    vi.useFakeTimers();
+    try {
+      let finishRenewal;
+      const getPhoneToken = vi.fn()
+        .mockResolvedValueOnce(token({ exp: Date.now() / 1000 + 8 }))
+        .mockImplementationOnce(() => new Promise((resolve) => { finishRenewal = resolve; }));
+      render(<VoipPhone getPhoneToken={getPhoneToken} />);
+      await act(async () => {});
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+      expect(getPhoneToken).toHaveBeenCalledTimes(2);
+      expect(engine.value.unregister).not.toHaveBeenCalled();
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(engine.value.unregister).toHaveBeenCalledOnce();
+      expect(screen.getByRole('alert')).toHaveTextContent('Phone access expired');
+
+      await act(async () => { finishRenewal(token({ password: 'rotated' })); });
+      expect(engine.value.register).toHaveBeenCalledOnce();
+      expect(screen.queryByText('Dana')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('dials the typed number', async () => {

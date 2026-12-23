@@ -18,6 +18,8 @@
     "dist",
     "docs/phone-preview.png",
     "README.md",
+    "CLAUDE.md",
+    "skills",
     "LICENSE"
   ],
   "sideEffects": false,
@@ -29,6 +31,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test --project=smoke",
     "test:e2e:live": "node --env-file-if-exists=.env.e2e ./node_modules/@playwright/test/cli.js test --project=live",
+    "test:e2e:login": "node --env-file-if-exists=.env.e2e ./node_modules/@playwright/test/cli.js test --project=login",
     "test:watch": "vitest"
   },
   "dependencies": {

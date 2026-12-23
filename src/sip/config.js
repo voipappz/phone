@@ -14,7 +14,20 @@ export const DEFAULTS = {
   logLevel: 'warn',
   reconnectMax: 5,
   reconnectDelayMs: 3000,
+  autoAnswer: false,
 };
+
+const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+export function sipWebSocketUrl(value, pageHostname = globalThis.location?.hostname) {
+  if (typeof value !== 'string') return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.username || url.password || url.hash) return null;
+  if (url.protocol === 'wss:') return url.href;
+  if (url.protocol === 'ws:' && loopbackHosts.has(pageHostname) && loopbackHosts.has(url.hostname)) return url.href;
+  return null;
+}
 
 function hostFromWss(wss) {
   try { return new URL(wss).hostname; } catch { return ''; }
@@ -29,8 +42,9 @@ export function loadSipConfig(overrides = {}) {
     domain: overrides.domain || hostFromWss(wssUrl),
     iceServers: overrides.iceServers || DEFAULT_ICE_SERVERS,
     registerExpires: overrides.registerExpires ?? DEFAULTS.registerExpires,
-    logLevel: overrides.logLevel || DEFAULTS.logLevel,
+    logLevel: ['error', 'warn', 'log', 'debug'].includes(overrides.logLevel) ? overrides.logLevel : DEFAULTS.logLevel,
     reconnectMax: overrides.reconnectMax ?? DEFAULTS.reconnectMax,
     reconnectDelayMs: overrides.reconnectDelayMs ?? DEFAULTS.reconnectDelayMs,
+    autoAnswer: overrides.autoAnswer === true,
   };
 }
