@@ -70,7 +70,13 @@ it("allows a new call as soon as the last one has ended", () => {
 
 it("never submits a form it sits in", () => {
   const onSubmit = vi.fn((event) => event.preventDefault())
-  mount(<form onSubmit={onSubmit}><CallButton number="200" /></form>)
+  mount(<form onSubmit={onSubmit}><CallButton number="200" /><Phone /></form>)
   fireEvent.click(screen.getByRole("button", { name: "200" }))
+  const number = screen.getByRole("textbox", { name: "Number or extension" })
+  fireEvent.change(number, { target: { value: "300" } })
+  expect(fireEvent.keyDown(number, { key: "Enter" })).toBe(false) // default prevented: no implicit submit
+  fireEvent.click(screen.getByRole("button", { name: "Call" }))
+  expect(engine.value.dial).toHaveBeenCalledWith("300")
+  expect(document.querySelectorAll("form")).toHaveLength(1)
   expect(onSubmit).not.toHaveBeenCalled()
 })

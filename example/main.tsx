@@ -1,9 +1,9 @@
 // The phone the way a CRM would use it: one provider, the phone panel, call
 // buttons next to records, and call events feeding the page.
-import { StrictMode, useState } from "react"
+import { StrictMode, useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createRoot } from "react-dom/client"
-import { VoipPhoneProvider, type PhoneCall } from "@voipappz/phone"
+import { VoipPhoneProvider, useVoipPhone, type PhoneCall } from "@voipappz/phone"
 
 import "./shadcn.css"
 import { Button } from "@/components/ui/button"
@@ -88,7 +88,18 @@ function ManualForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
   )
 }
 
-function Crm({ getPhoneToken, footer }: { getPhoneToken: GetPhoneToken; footer: ReactNode }) {
+// Signing out must not leave a login the next person at this tab could reuse.
+function ForgetOnSignOut({ onSignedOut }: { onSignedOut?: () => void }) {
+  const { account } = useVoipPhone()
+  const wasSignedIn = useRef(false)
+  useEffect(() => {
+    if (wasSignedIn.current && !account) onSignedOut?.()
+    wasSignedIn.current = Boolean(account)
+  }, [account, onSignedOut])
+  return null
+}
+
+function Crm({ getPhoneToken, footer, onSignedOut }: { getPhoneToken: GetPhoneToken; footer: ReactNode; onSignedOut?: () => void }) {
   const [events, setEvents] = useState<string[]>([])
   const log = (text: string) => setEvents((list) => [`${new Date().toLocaleTimeString()} ${text}`, ...list])
   return (
@@ -100,6 +111,7 @@ function Crm({ getPhoneToken, footer }: { getPhoneToken: GetPhoneToken; footer: 
       onCallEnded={(call: PhoneCall) => log(`Call ended: ${call.direction} ${call.remote}`)}
       onError={(error: Error) => log(`Error: ${error.message}`)}
     >
+      <ForgetOnSignOut onSignedOut={onSignedOut} />
       <div className="grid items-start gap-8 md:grid-cols-[1fr_24rem]">
         <div className="grid gap-8">
           <section aria-labelledby="contacts" className="grid gap-3">
@@ -189,6 +201,7 @@ function Example() {
         <Crm
           key={mode}
           getPhoneToken={getPhoneToken}
+          onSignedOut={mode === "backend" ? undefined : () => setSource(null)}
           footer={
             mode !== "backend" && (
               <Button variant="ghost" className="justify-self-start" onClick={() => setSource(null)}>

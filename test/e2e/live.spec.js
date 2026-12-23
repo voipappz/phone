@@ -90,8 +90,8 @@ test('two real users register, call, exchange audio, and hang up', async ({ base
     await expect(callee.getByRole('button', { name: 'Call', exact: true })).toBeVisible();
     await caller.getByRole('button', { name: 'Sign out' }).click();
     await callee.getByRole('button', { name: 'Sign out' }).click();
-    await expect(caller.getByRole('region', { name: 'Phone' }).getByRole('status')).toHaveText('Signed out');
-    await expect(callee.getByRole('region', { name: 'Phone' }).getByRole('status')).toHaveText('Signed out');
+    await expect(caller.getByLabel('Phone token or endpoint URL')).toHaveValue('');
+    await expect(callee.getByLabel('Phone token or endpoint URL')).toHaveValue('');
   } finally {
     await calleeContext.close();
   }

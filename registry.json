@@ -18,7 +18,7 @@
         {
           "path": "registry/components/voipappz/phone-status.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/phone-status.tsx"
+          "target": "@components/voipappz/phone-status.tsx"
         }
       ]
     },
@@ -35,7 +35,7 @@
         {
           "path": "registry/components/voipappz/phone-error.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/phone-error.tsx"
+          "target": "@components/voipappz/phone-error.tsx"
         }
       ]
     },
@@ -55,7 +55,7 @@
         {
           "path": "registry/components/voipappz/phone-connect-button.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/phone-connect-button.tsx"
+          "target": "@components/voipappz/phone-connect-button.tsx"
         }
       ]
     },
@@ -76,7 +76,7 @@
         {
           "path": "registry/components/voipappz/dialpad.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/dialpad.tsx"
+          "target": "@components/voipappz/dialpad.tsx"
         }
       ]
     },
@@ -96,7 +96,7 @@
         {
           "path": "registry/components/voipappz/call-controls.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/call-controls.tsx"
+          "target": "@components/voipappz/call-controls.tsx"
         }
       ]
     },
@@ -116,7 +116,7 @@
         {
           "path": "registry/components/voipappz/incoming-call.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/incoming-call.tsx"
+          "target": "@components/voipappz/incoming-call.tsx"
         }
       ]
     },
@@ -137,7 +137,7 @@
         {
           "path": "registry/components/voipappz/transfer-control.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/transfer-control.tsx"
+          "target": "@components/voipappz/transfer-control.tsx"
         }
       ]
     },
@@ -157,7 +157,7 @@
         {
           "path": "registry/components/voipappz/call-button.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/call-button.tsx"
+          "target": "@components/voipappz/call-button.tsx"
         }
       ]
     },
@@ -176,7 +176,7 @@
         {
           "path": "registry/components/voipappz/phone-diagnostics.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/phone-diagnostics.tsx"
+          "target": "@components/voipappz/phone-diagnostics.tsx"
         }
       ]
     },
@@ -201,7 +201,7 @@
         {
           "path": "registry/components/voipappz/phone.tsx",
           "type": "registry:component",
-          "target": "components/voipappz/phone.tsx"
+          "target": "@components/voipappz/phone.tsx"
         }
       ]
     }

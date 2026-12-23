@@ -12,30 +12,33 @@ export function TransferControl({ className }: { className?: string }) {
   const [target, setTarget] = React.useState("")
   const [sending, setSending] = React.useState(false)
   if (call?.state !== "active") return null
+  const send = () => {
+    if (!target.trim() || sending) return
+    setSending(true)
+    transferBlind(target.trim())
+      .then(() => setTarget(""), () => {})
+      .finally(() => setSending(false))
+  }
+  // Not a <form>: inside a host app's form it would submit that form.
   return (
-    <form
-      className={cn("flex gap-2", className)}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!target.trim() || sending) return
-        setSending(true)
-        transferBlind(target.trim())
-          .then(() => setTarget(""), () => {})
-          .finally(() => setSending(false))
-      }}
-    >
+    <div className={cn("flex gap-2", className)}>
       <Input
         aria-label="Transfer to"
         placeholder="Transfer to"
         value={target}
         onChange={(event) => setTarget(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return
+          event.preventDefault()
+          send()
+        }}
         inputMode="tel"
         autoComplete="off"
         dir="ltr"
       />
-      <Button type="submit" variant="outline" disabled={!target.trim() || sending}>
+      <Button type="button" variant="outline" disabled={!target.trim() || sending} onClick={send}>
         <PhoneForwarded /> Transfer
       </Button>
-    </form>
+    </div>
   )
 }

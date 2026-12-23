@@ -16,21 +16,24 @@ export function Dialpad({ className }: { className?: string }) {
   const onCall = Boolean(call && call.state !== "ended")
   const connectedCall = call?.state === "active"
   const target = number.trim()
+  const place = () => {
+    if (target && connected && !onCall) dial(target).catch(() => {})
+  }
 
+  // Not a <form>: inside a host app's form it would submit that form.
   return (
-    <form
-      className={cn("grid gap-3", className)}
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (target && connected && !onCall) dial(target).catch(() => {})
-      }}
-    >
+    <div className={cn("grid gap-3", className)}>
       <div className="flex gap-2">
         <Input
           aria-label="Number or extension"
           placeholder="Number or extension"
           value={number}
           onChange={(event) => setNumber(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return
+            event.preventDefault()
+            place()
+          }}
           disabled={onCall}
           inputMode="tel"
           autoComplete="off"
@@ -63,10 +66,10 @@ export function Dialpad({ className }: { className?: string }) {
         ))}
       </div>
       {!onCall && (
-        <Button type="submit" disabled={!connected || !target}>
+        <Button type="button" disabled={!connected || !target} onClick={place}>
           <Phone /> Call
         </Button>
       )}
-    </form>
+    </div>
   )
 }

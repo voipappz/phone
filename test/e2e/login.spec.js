@@ -35,5 +35,5 @@ test('a user signs in with a username and password and places a call', async ({ 
   await page.getByRole('button', { name: 'Hang up' }).click({ timeout: 2_000 }).catch(() => {});
   await expect(page.getByRole('button', { name: 'Call', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(status).toHaveText('Signed out');
+  await expect(page.getByLabel('Password')).toHaveValue(''); // back at the empty login form
 });
