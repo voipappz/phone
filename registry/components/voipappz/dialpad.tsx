@@ -38,6 +38,7 @@ export function Dialpad({ className }: { className?: string }) {
           inputMode="tel"
           autoComplete="off"
           dir="ltr"
+          className="h-11 text-center text-lg tabular-nums"
         />
         <Button
           type="button"
@@ -50,13 +51,13 @@ export function Dialpad({ className }: { className?: string }) {
           <Delete />
         </Button>
       </div>
-      <div className="grid grid-cols-3 gap-2" dir="ltr">
+      <div className="grid grid-cols-3 gap-1" dir="ltr">
         {KEYS.map((key) => (
           <Button
             key={key}
             type="button"
-            variant="outline"
-            className="h-11 text-base tabular-nums"
+            variant="ghost"
+            className="h-12 text-xl font-normal tabular-nums"
             aria-label={KEY_NAMES[key] ?? key}
             disabled={onCall && !connectedCall}
             onClick={() => (onCall ? sendDtmf(key) : setNumber((value) => value + key))}
@@ -65,9 +66,16 @@ export function Dialpad({ className }: { className?: string }) {
           </Button>
         ))}
       </div>
+      {/* Green is the one fixed colour: a call button reads as one in any theme. */}
       {!onCall && (
-        <Button type="button" disabled={!connected || !target} onClick={place}>
-          <Phone /> Call
+        <Button
+          type="button"
+          aria-label="Call"
+          disabled={!connected || !target}
+          onClick={place}
+          className="h-12 bg-green-600 text-white hover:bg-green-700 [&_svg]:size-5"
+        >
+          <Phone />
         </Button>
       )}
     </div>

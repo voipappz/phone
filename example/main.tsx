@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { CallButton } from "@/components/voipappz/call-button"
 import { Phone } from "@/components/voipappz/phone"
+import { PhoneCalls, type RecentCall } from "@/components/voipappz/phone-calls"
+import { PhonePresence } from "@/components/voipappz/phone-presence"
 import { PhoneDiagnostics } from "@/components/voipappz/phone-diagnostics"
 import { fetchPhoneToken } from "./get-phone-token.js"
 import { loginPhoneToken } from "./login-phone-token.js"
@@ -102,13 +104,20 @@ function ForgetOnSignOut({ onSignedOut }: { onSignedOut?: () => void }) {
 function Crm({ getPhoneToken, footer, onSignedOut }: { getPhoneToken: GetPhoneToken; footer: ReactNode; onSignedOut?: () => void }) {
   const [events, setEvents] = useState<string[]>([])
   const log = (text: string) => setEvents((list) => [`${new Date().toLocaleTimeString()} ${text}`, ...list])
+  // A CRM would load these from its API or a live feed; here they come from this page's own calls.
+  const [recent, setRecent] = useState<RecentCall[]>([])
+  const [agentStatus, setAgentStatus] = useState("available")
   return (
     <VoipPhoneProvider
       getPhoneToken={getPhoneToken as () => string}
       options={sipOptions}
       autoConnect={false}
       onIncomingCall={(call: PhoneCall) => log(`Incoming call from ${call.remote}`)}
-      onCallEnded={(call: PhoneCall) => log(`Call ended: ${call.direction} ${call.remote}`)}
+      onCallEnded={(call: PhoneCall) => {
+        log(`Call ended: ${call.direction} ${call.remote}`)
+        const name = CONTACTS.find((contact) => contact.number === call.remote)?.name
+        setRecent((list) => [{ id: call.id, direction: call.direction, remote: call.remote, name, time: new Date().toLocaleTimeString() }, ...list])
+      }}
       onError={(error: Error) => log(`Error: ${error.message}`)}
     >
       <ForgetOnSignOut onSignedOut={onSignedOut} />
@@ -149,7 +158,18 @@ function Crm({ getPhoneToken, footer, onSignedOut }: { getPhoneToken: GetPhoneTo
           {footer}
         </div>
         <div className="grid gap-3">
-          <Phone />
+          {/* "dark" shows the panel in your dark theme, like the VoipAppz console phone. */}
+          <Phone
+            className="dark"
+            presence={
+              <PhonePresence
+                statuses={{ available: "Available", on_break: "On break" }}
+                value={agentStatus}
+                onChange={setAgentStatus}
+              />
+            }
+            calls={<PhoneCalls calls={recent} />}
+          />
           <PhoneDiagnostics />
         </div>
       </div>
