@@ -74,3 +74,12 @@ test('the iframe phone shows its sign-in form and ignores an unnamed site', asyn
   await expect(frame.getByRole('button', { name: 'Sign in' })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+test('the help page links every example and the LLM instructions', async ({ page, request }) => {
+  await page.goto('/help.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('VoipAppz phone');
+  for (const href of ['./iframe.html', './embed.html', './llms.txt']) {
+    expect((await request.get(new URL(href, page.url()).href)).status()).toBe(200);
+  }
+  await expect(page.locator('#prompt')).toContainText('llms.txt');
+});

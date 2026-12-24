@@ -4,6 +4,8 @@ A WebRTC softphone for any web app. For React 19 apps it is delivered the [shadc
 
 ![VoipAppz phone panel with a status picker, number field, dial pad, green Call button and Calls and Dialpad tabs](docs/phone-preview.png)
 
+**Everything in one place:** [instructions, examples and help](https://voipappz.github.io/phone/help.html), including the prompt to give an AI coding agent.
+
 ## How it connects
 
 ```mermaid
