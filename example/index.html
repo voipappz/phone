@@ -14,8 +14,7 @@
       .lead { color: #65758e; margin: 0.25rem 0 0; }
       .page { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; margin-top: 1.5rem; }
       .steps { flex: 1; min-width: 19rem; }
-      iframe { border: 0; border-radius: 12px; width: 340px; height: 620px; max-width: 100%; }
-      a { color: #1f6f8f; }
+            a { color: #1f6f8f; }
       :focus-visible { outline: 2px solid #eea740; outline-offset: 2px; }
       pre { background: #1b2430; color: #cfe0f0; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.82rem; line-height: 1.5; margin: 0.6rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
       code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -30,18 +29,17 @@
     <p class="lead">A phone for any web application. Try it here, then add it with one tag.</p>
 
     <div class="page">
-      <iframe id="phone" title="Phone" allow="microphone; autoplay"></iframe>
+      <div id="phone"></div>
 
       <div class="steps">
         <h2 style="margin-top: 0">1. Try it</h2>
         <p>Sign in on the phone with your VoipAppz username and password, then dial.</p>
 
         <h2>2. Add it to your application</h2>
-        <p>Paste this tag where the phone should appear. Put your application's address in <code>origin</code>.</p>
-        <pre><code id="tag">&lt;iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example"
-        allow="microphone; autoplay"
-        style="border:0; width:340px; height:620px"&gt;&lt;/iframe&gt;</code></pre>
-        <button type="button" data-copy="tag">Copy the tag</button>
+        <p>Paste this one line where the phone should appear. Nothing to edit, in any application: plain HTML, React, Material UI, Vue, Angular.</p>
+        <pre><code id="tag">&lt;script src="https://voipappz.github.io/phone/phone.js"&gt;&lt;/script&gt;</code></pre>
+        <button type="button" data-copy="tag">Copy the line</button>
+        <p>Click to call from your page: <code>VoipAppz.dial('100')</code></p>
 
         <h2>3. Or let an AI agent add it</h2>
         <p>Give this to Claude Code, Cursor or Codex.</p>
@@ -59,7 +57,7 @@ Read https://voipappz.github.io/phone/llms.txt first and follow it.</code></pre>
             <p><strong>Rings in several tabs:</strong> keep the phone open in one tab.</p>
           </details>
           <p>
-            More: <a href="./iframe.html">dial from your page</a> ·
+            More: <a href="./iframe.html">call events and the plain iframe tag</a> ·
             <a href="./embed.html">without an iframe</a> ·
             <a href="./crm.html">React components</a> ·
             <a href="https://github.com/voipappz/phone#readme">full documentation</a>
@@ -68,10 +66,8 @@ Read https://voipappz.github.io/phone/llms.txt first and follow it.</code></pre>
       </div>
     </div>
 
+    <script src="./phone.js" data-target="#phone"></script>
     <script>
-      const src = new URL('frame.html', location.href);
-      src.searchParams.set('origin', location.origin);
-      document.getElementById('phone').src = src;
       for (const button of document.querySelectorAll('[data-copy]')) {
         button.onclick = async () => {
           await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);

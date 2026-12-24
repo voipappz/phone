@@ -107,7 +107,41 @@ Limits of the embed:
 
 ### The simplest way: an iframe
 
-One tag, no code and no backend route. The user signs in to VoipAppz inside the frame, so your page never sees the password.
+One line, nothing to edit, no backend route. The user signs in to VoipAppz inside the frame, so your page never sees the password.
+
+```html
+<script src="https://voipappz.github.io/phone/phone.js"></script>
+```
+
+The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status` and `voipappz-call` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, and `data-target="#some-element"` to place the phone inside an element.
+
+#### Material UI, Vue, Angular and other frameworks
+
+A framework renders its own markup, so use the iframe tag there. It is the same phone in every stack, and it does not need shadcn/ui, Tailwind or React:
+
+```jsx
+// React, with Material UI or anything else
+<iframe title="Phone" allow="microphone; autoplay" style={{ border: 0, width: 340, height: 620 }}
+  src={`https://voipappz.github.io/phone/frame.html?origin=${window.location.origin}`} />
+```
+
+```html
+<!-- Vue -->
+<iframe title="Phone" allow="microphone; autoplay" style="border:0; width:340px; height:620px"
+  :src="`https://voipappz.github.io/phone/frame.html?origin=${origin}`"></iframe>
+<!-- with: const origin = window.location.origin -->
+```
+
+```ts
+// Angular: the address must be marked safe
+phoneUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
+  `https://voipappz.github.io/phone/frame.html?origin=${window.location.origin}`);
+// template: <iframe title="Phone" allow="microphone; autoplay" [src]="phoneUrl"></iframe>
+```
+
+A React app that wants the phone drawn with its own Material UI buttons builds them on the hook (`useVoipPhone`, below); there is no Material UI component set.
+
+#### The plain iframe tag
 
 ```html
 <iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example"

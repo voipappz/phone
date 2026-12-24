@@ -108,7 +108,7 @@ A call that has ended stays in `call` with `state: 'ended'` for about a second: 
 
 ## 3d. No code at all: the iframe
 
-If the host only needs a working phone and can accept the user signing in to VoipAppz inside it, skip steps 1 to 3 and add one tag:
+If the host only needs a working phone and can accept the user signing in to VoipAppz inside it, skip steps 1 to 3. In a plain HTML page add one line, `<script src="https://voipappz.github.io/phone/phone.js"></script>`: the phone appears where the line is, and the page gets `VoipAppz.dial(number)`, `VoipAppz.hangup()`, `VoipAppz.answer()` and `voipappz-status` / `voipappz-call` events on `window` (`event.detail`). In a framework (React with Material UI, Vue, Angular) render the iframe tag, with `origin` set to `window.location.origin`:
 
 ```html
 <iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example" allow="microphone; autoplay" style="border:0; width:340px; height:620px"></iframe>
