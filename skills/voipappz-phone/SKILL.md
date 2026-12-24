@@ -75,7 +75,7 @@ This copies the components into `components/voipappz/` and installs `@voipappz/p
 | `Dialpad` | `dialpad` | Number entry and Call; keypad tones during a call |
 | `TransferControl` | `transfer-control` | Blind transfer, and attended transfer (Ask first, then Complete transfer or Cancel) |
 | `PhoneSettings` | `phone-settings` | Signed-in device, sign-in renewal time, do not disturb, sign in and out |
-| `PhoneLogs` | `phone-logs` | Recent SIP log with Clear |
+| `PhoneLogs` | `phone-logs` | Recent SIP log with Copy and Clear |
 | `PhoneConnectButton` | `phone-connect-button` | Sign in and out |
 | `PhoneStatus` | `phone-status` | Registration state |
 | `PhoneError` | `phone-error` | Latest error |
@@ -127,7 +127,7 @@ If the host only needs a working phone and can accept the user signing in to Voi
 </script>
 ```
 
-`mountPhone(container, options)` takes the provider props from step 2 plus `theme: 'light' | 'dark'` and `diagnostics: boolean`; `autoConnect` defaults to `false`. With a bundler, import it from `@voipappz/phone/embed`. It bundles its own React and renders in a shadow root inside an element of its own, so it works beside any framework; its look and English text cannot be changed beyond `theme`. Use the copied file, not the npm import, when the host is not on React 19. On a page with a strict Content Security Policy pass `styleNonce`. Call it from the frame that shows the phone. The embed includes the provider, so write only step 2's `getPhoneToken` function, not the provider.
+`mountPhone(container, options)` takes the provider props from step 2 plus `theme: 'light' | 'dark'` and `diagnostics: boolean` (default `true`: the Diagnostics button in the phone header); `autoConnect` defaults to `false`. With a bundler, import it from `@voipappz/phone/embed`. It bundles its own React and renders in a shadow root inside an element of its own, so it works beside any framework; its look and English text cannot be changed beyond `theme`. Use the copied file, not the npm import, when the host is not on React 19. On a page with a strict Content Security Policy pass `styleNonce`. Call it from the frame that shows the phone. The embed includes the provider, so write only step 2's `getPhoneToken` function, not the provider.
 
 ## Optional: live events over the cable
 
@@ -143,4 +143,4 @@ If the host only needs a working phone and can accept the user signing in to Voi
 
 1. Signed out of the app: the token route returns 401/403 and the phone shows the error.
 2. Signed in: the phone status reaches **Ready** (SIP registration accepted).
-3. Place an outbound call to a test extension and receive one inbound call. If audio fails, render `PhoneDiagnostics` and read the panel.
+3. Place an outbound call to a test extension and receive one inbound call. If sign-in or audio fails, open **Logs** and **Diagnostics** in the phone header: a refused registration shows its SIP code (401/403: the token's SIP password or domain does not match the extension; 404: the extension is not on that server). With `phone.js`, add `data-debug` to the script tag to print every command and event to the console; `voipappz-status` carries the failure text in `error`.

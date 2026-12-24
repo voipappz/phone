@@ -10,7 +10,7 @@ import {
   UserAgent
 } from 'sip.js';
 import { loadSipConfig, sipWebSocketUrl } from './config';
-import { describeConnectionFailure } from './connectionError';
+import { describeConnectionFailure, describeRegisterRejection } from './connectionError';
 import { readAudioDiagnostics, sipResponseCode } from './diagnostics.js';
 import { parseReferNotify, reduceTransferState, sipTargetAddress } from './transfer';
 
@@ -477,7 +477,15 @@ export function useSipPhone(overrides = {}) {
         requestDelegate: {
           onAccept: captureRegisterResponse,
           onRedirect: captureRegisterResponse,
-          onReject: captureRegisterResponse,
+          onReject: (response) => {
+            captureRegisterResponse(response);
+            if (generation !== uaGenerationRef.current) return;
+            const refusal = describeRegisterRejection(sipResponseCode(response), response?.message?.reasonPhrase);
+            setLastError(refusal.message);
+            addLog('error', 'sip.Registerer', refusal.message);
+            addLog('warn', 'sip.Registerer', refusal.hint);
+            setStatus('failed');
+          },
         },
       });
     } catch (error) {

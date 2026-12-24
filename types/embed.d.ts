@@ -3,7 +3,7 @@ import type { VoipPhoneProviderProps } from './index.js';
 export type MountPhoneOptions = Omit<VoipPhoneProviderProps, 'children'> & {
   /** "dark" shows the dark panel. Defaults to "light". */
   theme?: 'light' | 'dark';
-  /** Show the diagnostics panel under the phone. */
+  /** The Diagnostics button in the phone header. Default true; false removes it. */
   diagnostics?: boolean;
   /** For a page whose Content Security Policy allows styles by nonce. */
   styleNonce?: string;

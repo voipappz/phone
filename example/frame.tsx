@@ -31,7 +31,7 @@ function Bridge({ onSignedOut, signedIn, cable }: { onSignedOut: () => void; sig
   const phone = useVoipPhone()
   const latest = useRef(phone)
   latest.current = phone
-  const { status, connected, call, account } = phone
+  const { status, connected, call, account, lastError } = phone
   // Live events from the VoipAppz server (calls on any of the user's devices, screen pops), passed to the embedding page.
   const live = useVoipCable({ ...cable, onNotification: (event) => post({ type: "voipappz-event", event }) })
 
@@ -48,7 +48,11 @@ function Bridge({ onSignedOut, signedIn, cable }: { onSignedOut: () => void; sig
     return () => window.removeEventListener("message", onMessage)
   }, [])
 
-  useEffect(() => post({ type: "voipappz-status", status, ready: connected, cable: live.status }), [status, connected, live.status])
+  // `error` is the phone's own message (for example a refused registration), so the host page can show why it is not ready.
+  useEffect(
+    () => post({ type: "voipappz-status", status, ready: connected, cable: live.status, error: lastError }),
+    [status, connected, live.status, lastError],
+  )
   useEffect(() => {
     if (!call) return
     const { id, direction, remote, state, failureReason } = call

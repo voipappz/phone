@@ -36,3 +36,14 @@ describe('describeConnectionFailure', () => {
       .toBe('Invalid SIP server address: https://switch.voipappz.io');
   });
 });
+
+describe('describeRegisterRejection', () => {
+  it('says the extension was refused and what to check', async () => {
+    const { describeRegisterRejection } = await import('./connectionError');
+    const refusal = describeRegisterRejection(403, 'Forbidden');
+    expect(refusal.message).toBe('The server refused this extension (403 Forbidden)');
+    expect(refusal.hint).toContain('SIP password');
+    expect(describeRegisterRejection(404, 'Not Found').message).toContain('does not know this extension');
+    expect(describeRegisterRejection(503, 'Service Unavailable').message).toBe('Registration refused (503 Service Unavailable)');
+  });
+});

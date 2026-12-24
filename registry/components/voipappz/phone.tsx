@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useVoipPhone } from "@voipappz/phone"
-import { Grip, History, ScrollText, Settings } from "lucide-react"
+import { Activity, Grip, History, ScrollText, Settings } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,7 @@ import { CallControls } from "./call-controls"
 import { Dialpad } from "./dialpad"
 import { IncomingCall } from "./incoming-call"
 import { PhoneConnectButton } from "./phone-connect-button"
+import { PhoneDiagnostics } from "./phone-diagnostics"
 import { PhoneError } from "./phone-error"
 import { PhoneLogs } from "./phone-logs"
 import { PhoneSettings } from "./phone-settings"
@@ -17,8 +18,8 @@ import { TransferControl } from "./transfer-control"
 /**
  * The whole phone in one panel, composed from the separate pieces. Edit freely.
  * `presence` goes under the name (for example <PhonePresence />). Passing `calls`
- * (for example <PhoneCalls />) adds the Calls and Dialpad tabs. The header has Settings
- * and Logs buttons; `noSettings` and `noLogs` remove them.
+ * (for example <PhoneCalls />) adds the Calls and Dialpad tabs. The header has Settings,
+ * Logs and Diagnostics buttons; `noSettings`, `noLogs` and `noDiagnostics` remove them.
  */
 export function Phone({
   className,
@@ -26,16 +27,18 @@ export function Phone({
   calls,
   noSettings,
   noLogs,
+  noDiagnostics,
 }: {
   className?: string
   presence?: React.ReactNode
   calls?: React.ReactNode
   noSettings?: boolean
   noLogs?: boolean
+  noDiagnostics?: boolean
 }) {
   const { account, call } = useVoipPhone()
   const [tab, setTab] = React.useState<"calls" | "dialpad">("dialpad")
-  const [tool, setTool] = React.useState<"settings" | "logs" | null>(null)
+  const [tool, setTool] = React.useState<"settings" | "logs" | "diagnostics" | null>(null)
   const onCall = Boolean(call && call.state !== "ended")
   const name = account?.displayName || "Phone"
   // A live call always shows its controls and keypad, whichever tab was open.
@@ -43,6 +46,7 @@ export function Phone({
   const tools = [
     ...(noSettings ? [] : [["settings", "Settings", Settings] as const]),
     ...(noLogs ? [] : [["logs", "Logs", ScrollText] as const]),
+    ...(noDiagnostics ? [] : [["diagnostics", "Diagnostics", Activity] as const]),
   ]
   const tabs = [
     ["calls", "Calls", History],
@@ -95,7 +99,17 @@ export function Phone({
       <IncomingCall />
       <CallControls />
       <TransferControl />
-      {tool === "settings" ? <PhoneSettings /> : tool === "logs" ? <PhoneLogs /> : showCalls ? calls : <Dialpad />}
+      {tool === "settings" ? (
+        <PhoneSettings />
+      ) : tool === "logs" ? (
+        <PhoneLogs />
+      ) : tool === "diagnostics" ? (
+        <PhoneDiagnostics alwaysOpen />
+      ) : showCalls ? (
+        calls
+      ) : (
+        <Dialpad />
+      )}
       {/* Not during a call: a slip on Sign out would end it. Settings keeps its own button. */}
       {!tool && !onCall && <PhoneConnectButton variant="ghost" />}
       {calls && (

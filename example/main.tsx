@@ -12,7 +12,6 @@ import { CallButton } from "@/components/voipappz/call-button"
 import { Phone } from "@/components/voipappz/phone"
 import { PhoneCalls, type RecentCall } from "@/components/voipappz/phone-calls"
 import { PhonePresence } from "@/components/voipappz/phone-presence"
-import { PhoneDiagnostics } from "@/components/voipappz/phone-diagnostics"
 import { fetchPhoneToken } from "./get-phone-token.js"
 import { invitePhoneToken, loginPhoneToken } from "./login-phone-token.js"
 
@@ -218,7 +217,6 @@ function Crm({ getPhoneToken, footer, onSignedOut, cable }: { getPhoneToken: Get
             }
             calls={<PhoneCalls calls={recent} />}
           />
-          <PhoneDiagnostics />
         </div>
       </div>
     </VoipPhoneProvider>
