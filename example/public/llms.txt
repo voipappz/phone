@@ -12,7 +12,7 @@ The simplest integration is one tag, with no code and no backend route; the user
 
 For a phone that is part of the app (signed in by the app's own backend, restyled, translated), follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link. Any page that is not a shadcn React app embeds the phone with `mountPhone` from the standalone module (https://voipappz.github.io/phone/voipappz-phone-embed.js, example at https://voipappz.github.io/phone/embed.html). In a shadcn/ui app the components install with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`.
 
-All instructions, examples and help for people are on one page: https://voipappz.github.io/phone/help.html
+All instructions, examples and help for people are on one page: https://voipappz.github.io/phone/
 
 ## Docs
 

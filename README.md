@@ -4,7 +4,7 @@ A WebRTC softphone for any web app. For React 19 apps it is delivered the [shadc
 
 ![VoipAppz phone panel with a status picker, number field, dial pad, green Call button and Calls and Dialpad tabs](docs/phone-preview.png)
 
-**Everything in one place:** [instructions, examples and help](https://voipappz.github.io/phone/help.html), including the prompt to give an AI coding agent.
+**Everything in one place:** [instructions, examples and help](https://voipappz.github.io/phone/), including the prompt to give an AI coding agent.
 
 ## How it connects
 
@@ -266,7 +266,7 @@ npm test
 npm run dev
 ```
 
-Open the local URL printed by Vite. The [example](example/main.tsx) is laid out like a small CRM: a contact list with a `CallButton` on each row, a call-events log fed by `onIncomingCall`, `onCallEnded` and `onError`, and the `Phone` panel with `PhoneDiagnostics` under it. The components it renders are the ones in [`registry/components/voipappz/`](registry/components/voipappz/).
+Open the local URL printed by Vite: it is the central page, and the CRM-style example is at `/crm.html`. The [example](example/main.tsx) is laid out like a small CRM: a contact list with a `CallButton` on each row, a call-events log fed by `onIncomingCall`, `onCallEnded` and `onError`, and the `Phone` panel with `PhoneDiagnostics` under it. The components it renders are the ones in [`registry/components/voipappz/`](registry/components/voipappz/).
 
 The [Pages workflow](.github/workflows/pages.yml) publishes the same app to GitHub Pages on each push to `main`. Enable it once under **Settings → Pages → Source: GitHub Actions**. The hosted page has no backend, so it starts in **User login** mode. If your SIP gateway checks WebSocket origins, allow the Pages origin.
 
@@ -274,7 +274,7 @@ The [Pages workflow](.github/workflows/pages.yml) publishes the same app to GitH
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvoipappz%2Fphone&project-name=voipappz-phone&repository-name=voipappz-phone)
 
-The button clones this repo and deploys the example app as a static site ([`vercel.json`](vercel.json)). It needs no environment variables: the page starts in **User login** mode, where each visitor signs in with their own VoipAppz username and password. The deployment has no `/api/phone-token` route on purpose. The [example route](example/phone-token-route.js) serves one configured device without checking who is asking, so on a public URL it would hand that device's SIP credentials to anyone. To serve tokens from your own deployment, add a route behind your app's sign-in first.
+The button clones this repo and deploys the example app as a static site ([`vercel.json`](vercel.json)). It needs no environment variables: the CRM-style page (`/crm.html`) starts in **User login** mode, where each visitor signs in with their own VoipAppz username and password. The deployment has no `/api/phone-token` route on purpose. The [example route](example/phone-token-route.js) serves one configured device without checking who is asking, so on a public URL it would hand that device's SIP credentials to anyone. To serve tokens from your own deployment, add a route behind your app's sign-in first.
 
 - **Local backend** (shown by `npm run dev` only). Copy [`example/.env.example`](example/.env.example) to `.env.local` in the repository root. Fill in your HTTPS VoipAppz API origin, an API bearer token with access to the device, and the device UUID. Restart the dev server and select **Sign in**. The [example backend](example/phone-token-route.js) serves one configured device on localhost and fetches a fresh token on each request. In a deployed app, use an authenticated backend that resolves the device from the signed-in user.
 - **User login**. Enter the VoipAppz server address and a user's username and password, select **Use this user**, and then **Sign in**. The page logs in from the browser, fetches the phone token for that user's extension, and logs out again ([`example/login-phone-token.js`](example/login-phone-token.js)). This is for the demo only: in your app, keep the exchange on your backend. Users that require a one-time code are not supported.

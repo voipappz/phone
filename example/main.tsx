@@ -246,7 +246,7 @@ function Example() {
           <code>{INSTALL}</code>
         </pre>
         <p className="text-sm">
-          <a className="underline underline-offset-4" href="./help.html">
+          <a className="underline underline-offset-4" href="./">
             Instructions, examples and help
           </a>
           {" · "}

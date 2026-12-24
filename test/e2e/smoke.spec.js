@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('the example signs in from a token endpoint, shows a refusal, and tears down', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/crm.html');
   await page.getByRole('button', { name: 'Manual token' }).click();
   await page.getByLabel('Phone token or endpoint URL').fill('/api/phone-token/smoke');
   await page.getByRole('button', { name: 'Use token source' }).click();
@@ -76,9 +76,9 @@ test('the iframe phone shows its sign-in form and ignores an unnamed site', asyn
 });
 
 test('the help page links every example and the LLM instructions', async ({ page, request }) => {
-  await page.goto('/help.html');
+  await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('VoipAppz phone');
-  for (const href of ['./iframe.html', './embed.html', './llms.txt']) {
+  for (const href of ['./iframe.html', './embed.html', './crm.html', './llms.txt']) {
     expect((await request.get(new URL(href, page.url()).href)).status()).toBe(200);
   }
   await expect(page.locator('#prompt')).toContainText('llms.txt');
