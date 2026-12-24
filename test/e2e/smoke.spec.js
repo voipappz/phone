@@ -104,3 +104,14 @@ test('the frame refuses a link that points sign-in at another server', async ({ 
   await expect(page.getByRole('alert')).toContainText('VoipAppz servers only');
   await expect(page.getByLabel('Password')).toHaveCount(0);
 });
+
+test('the integration example shows its own code and enables Call only when the phone is ready', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  await page.goto('/integrate.html');
+  await expect(page.frameLocator('iframe[title="Phone"]').getByLabel('Username')).toBeVisible();
+  await expect(page.locator('#source')).toContainText('VoipAppz.dial(row.dataset.number)');
+  await expect(page.locator('#source')).toContainText('https://voipappz.github.io/phone/phone.js');
+  await expect(page.getByRole('button', { name: 'Call' }).first()).toBeDisabled();
+  expect(pageErrors).toEqual([]);
+});

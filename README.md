@@ -191,7 +191,7 @@ Good to know:
 - If your Content Security Policy sets `frame-src`, allow the phone's origin.
 - For production, host `frame.html` yourself: build the example (`npm run build:example`) and serve `example/dist`.
 
-Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html).
+Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html). For a complete integration, a customer list with click to call and a caller pop-up in about 25 lines, see the [integration example](https://voipappz.github.io/phone/integrate.html) ([source](example/public/integrate.html)).
 
 ### Components
 
