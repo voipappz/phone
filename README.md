@@ -117,27 +117,15 @@ The phone appears where the line is. The script adds the iframe for you and give
 
 #### Material UI, Vue, Angular and other frameworks
 
-A framework renders its own markup, so use the iframe tag there. It is the same phone in every stack, and it does not need shadcn/ui, Tailwind or React:
+A framework renders its own markup, so use the iframe tag there. It is the same phone in every stack, and it does not need shadcn/ui, Tailwind or React. Each file below is one complete component: the phone, a click-to-call button and the call state. Copy it into your app as it is.
 
-```jsx
-// React, with Material UI or anything else
-<iframe title="Phone" allow="microphone; autoplay" style={{ border: 0, width: 340, height: 620 }}
-  src={`https://voipappz.github.io/phone/frame.html?origin=${window.location.origin}`} />
-```
+| Framework | Component |
+| --- | --- |
+| React, with Material UI (or any React UI kit, or Next.js) | [`PhonePanel.jsx`](example/public/frameworks/PhonePanel.jsx) |
+| Vue 3 | [`PhonePanel.vue`](example/public/frameworks/PhonePanel.vue) |
+| Angular 17 or later | [`phone-panel.ts`](example/public/frameworks/phone-panel.ts) |
 
-```html
-<!-- Vue -->
-<iframe title="Phone" allow="microphone; autoplay" style="border:0; width:340px; height:620px"
-  :src="`https://voipappz.github.io/phone/frame.html?origin=${origin}`"></iframe>
-<!-- with: const origin = window.location.origin -->
-```
-
-```ts
-// Angular: the address must be marked safe
-phoneUrl = this.sanitizer.bypassSecurityTrustResourceUrl(
-  `https://voipappz.github.io/phone/frame.html?origin=${window.location.origin}`);
-// template: <iframe title="Phone" allow="microphone; autoplay" [src]="phoneUrl"></iframe>
-```
+Each was run in a new app of its framework. The [integration example](https://voipappz.github.io/phone/integrate.html) shows them side by side with the plain HTML version.
 
 A React app that wants the phone drawn with its own Material UI buttons builds them on the hook (`useVoipPhone`, below); there is no Material UI component set.
 
