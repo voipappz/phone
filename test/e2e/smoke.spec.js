@@ -77,7 +77,7 @@ test('the iframe phone shows its sign-in form and ignores an unnamed site', asyn
 
 test('the help page links every example and the LLM instructions', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('VoipAppz phone');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('VoipAppz Browser Phone');
   for (const href of ['./iframe.html', './embed.html', './crm.html', './llms.txt']) {
     expect((await request.get(new URL(href, page.url()).href)).status()).toBe(200);
   }
@@ -85,4 +85,22 @@ test('the help page links every example and the LLM instructions', async ({ page
   // The page installs the phone with the one-line script, as a customer would.
   await expect(page.frameLocator('iframe[title="Phone"]').getByLabel('Username')).toBeVisible();
   expect(await page.evaluate(() => typeof window.VoipAppz.dial)).toBe('function');
+});
+
+test('a refused sign-in in the frame returns to the form with the username kept', async ({ page }) => {
+  await page.route('https://signin.voipappz.io/**', (route) =>
+    route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await page.goto('/frame.html?server=https://signin.voipappz.io');
+  await page.getByLabel('Username').fill('1001');
+  await page.getByLabel('Password').fill('wrong');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toContainText('Wrong username or password');
+  await expect(page.getByLabel('Username')).toHaveValue('1001');
+  await expect(page.getByLabel('Password')).toHaveValue('');
+});
+
+test('the frame refuses a link that points sign-in at another server', async ({ page }) => {
+  await page.goto('/frame.html?server=https://voipappz.io.example.com');
+  await expect(page.getByRole('alert')).toContainText('VoipAppz servers only');
+  await expect(page.getByLabel('Password')).toHaveCount(0);
 });

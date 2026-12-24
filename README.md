@@ -155,7 +155,7 @@ Settings go in the address:
 | --- | --- |
 | `origin` | Your application's origin, such as `https://your-app.example`. The only site the phone accepts commands from and sends events to. Leave it out and the phone works without messages. |
 | `theme` | `dark` (default) or `light`. |
-| `server` | The VoipAppz server to sign in to. Default `https://switch.voipappz.io`. |
+| `server` | The VoipAppz server to sign in to. Default `https://switch.voipappz.io`. Only `https://*.voipappz.io` is accepted, so a link cannot send a typed password elsewhere. |
 
 Dial from your page (click to call), and hang up or answer:
 
@@ -183,7 +183,10 @@ Good to know:
 
 - `allow="microphone; autoplay"` is required; without it the browser blocks call audio. A frame inside another frame needs it on both.
 - Your page must be served over HTTPS (or `localhost`).
-- The sign-in is kept in memory only: reloading the frame asks the user to sign in again.
+- The password is sent once, to the VoipAppz server, and is not kept. The session it buys stays in the frame's memory and renews the phone token; reloading the frame, or the session ending, asks the user to sign in again.
+- The frame tells the user which site can start and end calls on the phone (the `origin`), and its Content Security Policy lets it load only its own code and talk only to `*.voipappz.io`. To host it for another VoipAppz server, add that host in `example/frame.tsx` and in the policy in `example/frame.html`.
+- The frame reports its height in a `voipappz-size` message; `phone.js` uses it to fit the phone unless `data-height` is set.
+- This route has the user type a VoipAppz password. For production, prefer a token from your own backend (the script or the components below), so the browser only ever holds a short-lived phone token.
 - With the phone open in several tabs, each tab is a separate phone and all of them ring.
 - If your Content Security Policy sets `frame-src`, allow the phone's origin.
 - For production, host `frame.html` yourself: build the example (`npm run build:example`) and serve `example/dist`.

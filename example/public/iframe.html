@@ -4,22 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VoipAppz phone in an iframe</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Rubik:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="./site.css" />
     <style>
-      body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-      .row { display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; }
-      iframe { border: 0; border-radius: 12px; width: 340px; height: 620px; }
-      input, button { font: inherit; padding: 0.5rem 0.75rem; }
-      pre { background: #f4f4f5; padding: 0.75rem; overflow: auto; font-size: 0.85rem; }
-      #log { min-height: 8rem; }
+      .row { display: flex; gap: 2.5rem; flex-wrap: wrap; align-items: flex-start; margin-top: 1.5rem; }
+      .row > div { flex: 1; min-width: 18rem; }
+      .row h2:first-child { margin-top: 0; }
+      iframe { border: 0; border-radius: 12px; width: 340px; height: 620px; max-width: 100%; }
+      #log { min-height: 8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
     <h1>VoipAppz phone in an iframe</h1>
-    <p><a href="./">Instructions, examples and help</a></p>
+    <p><a href="./">VoipAppz Browser Phone</a></p>
     <p>One tag puts the phone in any application. The user signs in inside the frame, so this page never sees the password.</p>
     <div class="row">
       <iframe id="phone" title="Phone" allow="microphone; autoplay"></iframe>
-      <div style="flex: 1; min-width: 18rem">
+      <div>
         <h2>1. Add the tag</h2>
         <pre id="tag"></pre>
         <h2>2. Dial from your page</h2>

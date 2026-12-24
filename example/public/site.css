@@ -1,0 +1,17 @@
+/* The look shared by the site's plain pages: the VoipAppz palette and fonts. */
+body { font: 16px/1.6 Rubik, system-ui, sans-serif; color: #1b2430; max-width: 62rem; margin: 2.5rem auto; padding: 0 1.25rem 3rem; }
+h1, h2 { font-family: "Open Sans", Rubik, system-ui, sans-serif; line-height: 1.25; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.2rem; margin-top: 2.25rem; }
+p { margin: 0.5rem 0; text-wrap: pretty; }
+.lead { color: #5b6a82; margin: 0.25rem 0 0; }
+a { color: #1f6f8f; text-underline-offset: 0.2em; }
+::selection { background: #cfe9f3; color: #1b2430; }
+:focus-visible { outline: 2px solid #eea740; outline-offset: 2px; }
+pre { background: #1b2430; color: #cfe0f0; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.85rem; line-height: 1.5; margin: 0.6rem 0; overflow-x: auto; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+p code { background: #eef1f5; padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.9em; }
+button, input:not([type="checkbox"]) { font: inherit; border-radius: 8px; padding: 0.5rem 0.9rem; }
+button { font-weight: 500; color: #fff; background: #1f6f8f; border: 0; min-height: 2.5rem; cursor: pointer; }
+button:hover { background: #185a75; }
+input:not([type="checkbox"]) { border: 1px solid #d8e1e8; color: inherit; caret-color: #1f6f8f; }

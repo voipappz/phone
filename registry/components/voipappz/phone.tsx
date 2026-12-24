@@ -81,6 +81,7 @@ export function Phone({
               variant="ghost"
               size="icon"
               aria-label={label}
+              title={label}
               aria-pressed={tool === key}
               className={cn("size-8 text-muted-foreground", tool === key && "bg-accent text-foreground")}
               onClick={() => setTool(tool === key ? null : key)}
