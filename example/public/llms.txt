@@ -14,3 +14,4 @@ To add the phone to an app, follow the integration skill. Install it with `npx s
 
 - [CRM-style example](https://raw.githubusercontent.com/voipappz/phone/main/example/main.tsx): provider, phone panel, click to call, call events, diagnostics
 - [Example token route](https://raw.githubusercontent.com/voipappz/phone/main/example/phone-token-route.js): one device, localhost only
+- [Iframe example](https://voipappz.github.io/phone/iframe.html): the phone in one `<iframe>` tag (`frame.html?origin=<your origin>`), with `voipappz-dial` commands and `voipappz-call` events over `postMessage`

@@ -104,6 +104,16 @@ function CallButton({ number }: { number: string }) {
 
 A call that has ended stays in `call` with `state: 'ended'` for about a second: treat `call && call.state !== 'ended'` as "on a call". Give every phone button `type="button"` so it never submits a surrounding form.
 
+## 3d. No code at all: the iframe
+
+If the host only needs a working phone and can accept the user signing in to VoipAppz inside it, skip steps 1 to 3 and add one tag:
+
+```html
+<iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example" allow="microphone; autoplay" style="border:0; width:340px; height:620px"></iframe>
+```
+
+`origin` is the host page's origin: the only site the frame takes commands from and reports to. Optional `theme=light` and `server=<VoipAppz server>`. Commands, sent with `iframe.contentWindow.postMessage(message, 'https://voipappz.github.io')`: `{ type: 'voipappz-dial', number }`, `{ type: 'voipappz-hangup' }`, `{ type: 'voipappz-answer' }`. Events, received with a `message` listener that checks `event.origin`: `{ type: 'voipappz-status', status, ready }` and `{ type: 'voipappz-call', call: { id, direction, remote, state, failureReason } }`. The source is `example/frame.tsx`; self-host it for production.
+
 ## 3c. Any page: the standalone embed
 
 ```html
