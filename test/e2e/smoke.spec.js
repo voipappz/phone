@@ -153,3 +153,38 @@ test('a registration the server refuses shows the reason, the SIP code and what 
   await phone.getByRole('button', { name: 'Diagnostics' }).click();
   await expect(phone.getByRole('region', { name: 'Diagnostics' }).getByText('403')).toBeVisible();
 });
+
+test('a page that knows its user hands the phone token to the frame, with no sign-in form', async ({ page }) => {
+  // The SIP server is played here: it accepts every REGISTER.
+  await page.routeWebSocket('wss://smoke.voipappz.io/', (socket) => {
+    socket.onMessage((message) => {
+      const lines = String(message).split('\r\n');
+      if (!lines[0].startsWith('REGISTER ')) return;
+      const header = (name) => lines.find((line) => line.toLowerCase().startsWith(`${name}:`));
+      socket.send([
+        'SIP/2.0 200 OK', header('via'), header('from'), `${header('to')};tag=smoke`, header('call-id'), header('cseq'),
+        `${header('contact')};expires=600`, 'Content-Length: 0', '', '',
+      ].join('\r\n'));
+    });
+  });
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const claims = { sub: 'smoke', username: '1001', password: 'smoke', domain: 'smoke.voipappz.io', wss_server: 'wss://smoke.voipappz.io/', display_name: 'Dana', exp: Math.floor(Date.now() / 1000) + 3600 };
+  const token = `${part({ alg: 'none' })}.${part(claims)}.`;
+
+  await page.goto('/');
+  const frame = page.frameLocator('iframe[title="Phone"]');
+  await expect(frame.getByLabel('Username')).toBeVisible();
+  const statuses = page.evaluate(() => new Promise((resolve) => {
+    addEventListener('voipappz-status', (event) => event.detail.ready && resolve(event.detail.status));
+  }));
+  await page.evaluate((value) => window.VoipAppz.signIn(async () => ({ token: value })), token);
+
+  expect(await statuses).toBe('registered');
+  await expect(frame.getByLabel('Password')).toHaveCount(0);
+  await expect(frame.getByRole('region', { name: 'Phone' })).toContainText('Dana');
+  await expect(frame.getByRole('status')).toHaveText('Ready');
+
+  // Signing out from the page returns the frame to its own sign-in form.
+  await page.evaluate(() => window.VoipAppz.signOut());
+  await expect(frame.getByLabel('Username')).toBeVisible();
+});

@@ -115,6 +115,21 @@ One line, nothing to edit, no backend route. The user signs in to VoipAppz insid
 
 The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status`, `voipappz-call` and `voipappz-event` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, `data-target="#some-element"` to place the phone inside an element, and `data-debug` to print every command and event to the browser console while you integrate.
 
+#### Your app already knows the user: no second sign-in
+
+When the user is signed in to your application, hand the phone its token and the sign-in form never shows. Your backend issues the phone token for that user (step 1 of the token route below); the page passes a function that fetches it:
+
+```html
+<script src="https://voipappz.github.io/phone/phone.js"></script>
+<script>
+  VoipAppz.signIn(() => fetch('/api/phone-token', { credentials: 'include' }).then((response) => response.json()));
+</script>
+```
+
+The function returns the token string or the API's `{ token }` response. The phone calls it again whenever it needs a fresh token, so do not cache the result. `VoipAppz.signOut()` signs the phone out and returns it to its own form. A failure (your route refusing, the token expired) comes back in `voipappz-status` as `error`. Live server events (`voipappz-event`) need the user's VoipAppz session, so they flow only when the user signs in inside the frame.
+
+With the plain iframe tag the same thing is three messages: wait for the frame's first `voipappz-status`, send `{ type: 'voipappz-sign-in' }`, and answer each `{ type: 'voipappz-token-request', id }` with `{ type: 'voipappz-token', id, token }` (or `{ type: 'voipappz-token', id, error: 'why' }`). `{ type: 'voipappz-sign-out' }` signs out.
+
 #### Material UI, Vue, Angular and other frameworks
 
 A framework renders its own markup, so use the iframe tag there. It is the same phone in every stack, and it does not need shadcn/ui, Tailwind or React. Each file below is one complete component: the phone, a click-to-call button and the call state. Copy it into your app as it is.
