@@ -1,6 +1,7 @@
-// Demo only: signs a VoipAppz user in from the browser and fetches the phone
-// token for their extension. A production app keeps this exchange on its
-// backend (see phone-token-route.js) so the browser never holds an API session.
+// Signs a VoipAppz user in from the browser and fetches the phone token for
+// their extension. The browser holds an API session in memory while signed in;
+// an app with its own backend keeps this exchange there (phone-token-route.js)
+// so the browser only ever holds the short-lived phone token.
 const fail = (message, status) => { throw Object.assign(new Error(message), { status }); };
 
 function apiFor(origin) {
@@ -42,19 +43,28 @@ export function invitePhoneToken({ origin, code, onSession }) {
   };
 }
 
-export async function loginPhoneToken({ origin, email, password }) {
-  const api = apiFor(origin);
-
-  const login = await api('/auth/user_login', { method: 'POST', body: new URLSearchParams({ email, password }) });
-  if (!login.ok) fail(login.status === 401 || login.status === 403 ? 'Wrong username or password' : `Login returned HTTP ${login.status}`, login.status);
-  const session = await login.json();
-  if (session.otp_sent) fail('This user needs a one-time code, which the example does not support', 403);
-  if (typeof session.token !== 'string' || !session.token) fail('Login returned no session');
-
-  try {
-    return await phoneTokenFor(api, session);
-  } finally {
-    // The phone token is all the page needs; don't leave the API session open.
-    await api('/auth/logout', { method: 'POST', body: new URLSearchParams({ token: session.token }) }).catch(() => {});
-  }
+// Sign-in with a username and password. The password is sent once, when this is
+// called, and is not kept: the session it buys, held in memory only, fetches
+// every later phone token. When the session ends the user signs in again.
+// Returns the getPhoneToken function; `signOut()` on it ends the session.
+export function loginPhoneToken({ origin, email, password }) {
+  const session = (async () => {
+    const api = apiFor(origin);
+    const login = await api('/auth/user_login', { method: 'POST', body: new URLSearchParams({ email, password }) });
+    if (!login.ok) fail(login.status === 401 || login.status === 403 ? 'Wrong username or password' : `Login returned HTTP ${login.status}`, login.status);
+    const body = await login.json();
+    if (body.otp_sent) fail('This user needs a one-time code, which the example does not support', 403);
+    if (typeof body.token !== 'string' || !body.token) fail('Login returned no session');
+    return { api, body };
+  })();
+  session.catch(() => {}); // reported to whoever asks for a token
+  const getPhoneToken = async () => {
+    const { api, body } = await session;
+    return phoneTokenFor(api, body);
+  };
+  getPhoneToken.signOut = async () => {
+    const { api, body } = await session;
+    await api('/auth/logout', { method: 'POST', body: new URLSearchParams({ token: body.token }) }).catch(() => {});
+  };
+  return getPhoneToken;
 }

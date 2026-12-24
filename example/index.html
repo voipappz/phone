@@ -3,75 +3,88 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VoipAppz phone</title>
+    <title>VoipAppz Browser Phone</title>
+    <meta name="description" content="A browser phone for any web application. Try it here, then add it with one line." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f8f'/%3E%3Cpath d='M12 8l3 5-2 2c1 2 3 4 5 5l2-2 5 3-1 3c-9 1-17-7-16-16z' fill='%23fff'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&family=Rubik:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Rubik:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="./site.css" />
     <style>
-      body { font: 16px/1.6 Rubik, system-ui, sans-serif; color: #1b2430; max-width: 62rem; margin: 2.5rem auto; padding: 0 1.25rem 3rem; }
-      h1, h2 { font-family: "Open Sans", Rubik, system-ui, sans-serif; line-height: 1.25; margin: 0; }
-      h1 { font-size: 2rem; }
-      h2 { font-size: 1.15rem; margin-top: 2rem; }
-      .lead { color: #65758e; margin: 0.25rem 0 0; }
-      .page { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; margin-top: 1.5rem; }
+      .page { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; margin-top: 1.75rem; }
       .steps { flex: 1; min-width: 19rem; }
-            a { color: #1f6f8f; }
-      :focus-visible { outline: 2px solid #eea740; outline-offset: 2px; }
-      pre { background: #1b2430; color: #cfe0f0; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.82rem; line-height: 1.5; margin: 0.6rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-      button { font: inherit; font-weight: 500; color: #fff; background: #1f6f8f; border: 0; border-radius: 8px; padding: 0.45rem 0.9rem; cursor: pointer; }
-      .more { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; color: #65758e; font-size: 0.95rem; }
-      summary { cursor: pointer; color: #1f6f8f; font-weight: 500; }
-      details p { margin: 0.5rem 0; }
+      .steps h2:first-child { margin-top: 0; }
+      .note { color: #5b6a82; font-size: 0.95rem; }
+      .more { margin-top: 2.25rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; color: #5b6a82; font-size: 0.95rem; }
+      summary { cursor: pointer; color: #1f6f8f; font-weight: 500; padding: 0.5rem 0; }
+      .links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0; margin: 0.25rem 0 0; list-style: none; }
+      .links a { display: inline-block; padding: 0.5rem 0; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      /* A small screen is for reading: the line to copy comes before the phone. */
+      @media (max-width: 45rem) { #phone { order: 1; } }
     </style>
   </head>
   <body>
-    <h1>VoipAppz phone</h1>
-    <p class="lead">A phone for any web application. Try it here, then add it with one tag.</p>
+    <main>
+      <h1>VoipAppz Browser Phone</h1>
+      <p class="lead">A phone for any web application. Try it here, then add it with one line.</p>
 
-    <div class="page">
-      <div id="phone"></div>
+      <div class="page">
+        <div id="phone"></div>
 
-      <div class="steps">
-        <h2 style="margin-top: 0">1. Try it</h2>
-        <p>Sign in on the phone with your VoipAppz username and password, then dial.</p>
+        <div class="steps">
+          <h2>Try it</h2>
+          <p>This phone is live. Sign in with your VoipAppz username and password, then dial.</p>
+          <p class="note">No login yet? Your VoipAppz administrator creates users and can send you one.</p>
 
-        <h2>2. Add it to your application</h2>
-        <p>Paste this one line where the phone should appear. Nothing to edit, in any application: plain HTML, React, Material UI, Vue, Angular.</p>
-        <pre><code id="tag">&lt;script src="https://voipappz.github.io/phone/phone.js"&gt;&lt;/script&gt;</code></pre>
-        <button type="button" data-copy="tag">Copy the line</button>
-        <p>Click to call from your page: <code>VoipAppz.dial('100')</code></p>
+          <h2>Add it to your application</h2>
+          <p>The phone on this page is this one line. Paste it where the phone should appear; there is nothing to edit.</p>
+          <pre><code id="tag">&lt;script src="https://voipappz.github.io/phone/phone.js"&gt;&lt;/script&gt;</code></pre>
+          <button type="button" data-copy="tag">Copy the line</button>
+          <p class="note">For production, sign your users in with a token from your own backend, so nobody types a phone password: <a href="https://github.com/voipappz/phone#2-add-a-phone-token-endpoint">how to add the token route</a>.</p>
 
-        <h2>3. Or let an AI agent add it</h2>
-        <p>Give this to Claude Code, Cursor or Codex.</p>
-        <pre><code id="prompt">Add the VoipAppz browser phone to this application.
+          <h2>Or let an AI agent add it</h2>
+          <p>Give this to Claude Code, Cursor or Codex instead.</p>
+          <pre><code id="prompt">Add the VoipAppz browser phone to this application.
 Read https://voipappz.github.io/phone/llms.txt first and follow it.</code></pre>
-        <button type="button" data-copy="prompt">Copy the prompt</button>
-        <span id="copied" role="status"></span>
+          <button type="button" data-copy="prompt">Copy the prompt</button>
+          <span id="copied" class="sr-only" role="status"></span>
 
-        <div class="more">
-          <details>
-            <summary>Something not working?</summary>
-            <p><strong>No audio:</strong> allow the microphone in the browser; the page must be HTTPS.</p>
-            <p><strong>Sign-in refused:</strong> use the full username, such as <code>8877@switch.voipappz.io</code>.</p>
-            <p><strong>Connection failed:</strong> open Logs (the icon at the top of the phone) to see why.</p>
-            <p><strong>Rings in several tabs:</strong> keep the phone open in one tab.</p>
-          </details>
-          <p>
-            More: <a href="./iframe.html">call events and the plain iframe tag</a> ·
-            <a href="./embed.html">without an iframe</a> ·
-            <a href="./crm.html">React components</a> ·
-            <a href="https://github.com/voipappz/phone#readme">full documentation</a>
-          </p>
+          <div class="more">
+            <details>
+              <summary>Something not working?</summary>
+              <p><strong>No audio:</strong> allow the microphone in the browser. Your page must be HTTPS.</p>
+              <p><strong>Sign-in refused:</strong> use the full username, such as <code>1001@switch.voipappz.io</code>.</p>
+              <p><strong>Connection failed:</strong> open Logs, the second icon at the top of the phone, to see why.</p>
+              <p><strong>Rings in several tabs:</strong> keep the phone open in one tab.</p>
+            </details>
+            <ul class="links" aria-label="More">
+              <li><a href="./iframe.html">Click to call and call events</a></li>
+              <li><a href="./embed.html">Without an iframe</a></li>
+              <li><a href="./crm.html">React (shadcn) components</a></li>
+              <li><a href="https://github.com/voipappz/phone#readme">Full documentation</a></li>
+            </ul>
+          </div>
         </div>
       </div>
-    </div>
+    </main>
 
     <script src="./phone.js" data-target="#phone"></script>
     <script>
       for (const button of document.querySelectorAll('[data-copy]')) {
+        const label = button.textContent;
         button.onclick = async () => {
-          await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
-          document.getElementById('copied').textContent = 'Copied';
+          const code = document.getElementById(button.dataset.copy);
+          let done = 'Copied';
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+          } catch {
+            // No clipboard access: select the text so Ctrl+C finishes the job.
+            getSelection().selectAllChildren(code);
+            done = 'Selected: press Ctrl+C';
+          }
+          button.textContent = done;
+          document.getElementById('copied').textContent = done;
+          setTimeout(() => { button.textContent = label; document.getElementById('copied').textContent = ''; }, 2000);
         };
       }
     </script>

@@ -12,6 +12,10 @@ import { loginPhoneToken } from "./login-phone-token.js"
 
 const params = new URLSearchParams(location.search)
 const SERVER = params.get("server") || "https://switch.voipappz.io"
+// The password typed here goes to SERVER, so a link must not be able to point it anywhere else.
+// Hosting this page for another VoipAppz server? Add its host here and in frame.html's connect-src.
+const serverHost = URL.parse(SERVER)?.protocol === "https:" ? new URL(SERVER).hostname : ""
+const TRUSTED_SERVER = serverHost === "voipappz.io" || serverHost.endsWith(".voipappz.io")
 const DARK = params.get("theme") !== "light"
 let HOST: string | null = null
 try {
@@ -23,7 +27,7 @@ const post = (message: object) => {
   if (HOST && HOST !== "null" && window.parent !== window) window.parent.postMessage(message, HOST)
 }
 
-function Bridge({ onChangeUser }: { onChangeUser: () => void }) {
+function Bridge({ onSignedOut, signedIn }: { onSignedOut: () => void; signedIn: { current: boolean } }) {
   const phone = useVoipPhone()
   const latest = useRef(phone)
   latest.current = phone
@@ -49,56 +53,120 @@ function Bridge({ onChangeUser }: { onChangeUser: () => void }) {
     post({ type: "voipappz-call", call: { id, direction, remote, state, failureReason } })
   }, [call?.id, call?.state, call?.failureReason]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Signing out, or a refused sign-in, must lead back to the form, not to a stored password.
+  // Signing out must lead back to the form, not to a stored password.
   const wasSignedIn = useRef(false)
   useEffect(() => {
-    if (wasSignedIn.current && !account) onChangeUser()
-    wasSignedIn.current = Boolean(account)
-  }, [account, onChangeUser])
-
-  return account ? null : (
-    <Button type="button" variant="ghost" size="sm" onClick={onChangeUser}>
-      Use another user
-    </Button>
-  )
+    if (wasSignedIn.current && !account) onSignedOut()
+    wasSignedIn.current = signedIn.current = Boolean(account)
+  }, [account, onSignedOut, signedIn])
+  return null
 }
 
 function Frame() {
-  const [getPhoneToken, setGetPhoneToken] = useState<(() => unknown) | null>(null)
+  const [getPhoneToken, setGetPhoneToken] = useState<ReturnType<typeof loginPhoneToken> | null>(null)
+  const [username, setUsername] = useState("")
+  const [error, setError] = useState("")
+  const [hint, setHint] = useState(false)
+  const signedIn = useRef(false)
   const field = "grid gap-1.5 text-sm font-medium"
+  const host = serverHost
+  const signOut = () => {
+    void getPhoneToken?.signOut()
+    setGetPhoneToken(null)
+  }
+
+  // The embedding page fits the frame to the phone, so a short sign-in form is not a tall empty box.
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const element = main.current
+    if (!element) return
+    const observer = new ResizeObserver(() => post({ type: "voipappz-size", height: element.offsetHeight }))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <main className={`${DARK ? "dark " : ""}grid min-h-screen content-start gap-3 bg-background p-3 text-foreground`}>
-      {getPhoneToken ? (
-        <VoipPhoneProvider getPhoneToken={getPhoneToken as () => string}>
+    <main ref={main} className="grid content-start gap-3 p-3">
+      {!TRUSTED_SERVER ? (
+        <p role="alert" className="text-sm">
+          This phone signs in to VoipAppz servers only. The server in this link is not one of them.
+        </p>
+      ) : getPhoneToken ? (
+        <VoipPhoneProvider
+          getPhoneToken={getPhoneToken as unknown as () => string}
+          // A refused sign-in goes back to the form with the reason: retrying the same password cannot work.
+          // Only before the phone has signed in: a later error must never take a live phone away.
+          onError={(failure) => {
+            if (signedIn.current) return
+            const status = (failure as { status?: number }).status
+            setHint(status === 401 || status === 403)
+            setError(failure.message)
+            setGetPhoneToken(null)
+          }}
+        >
           <Phone />
-          <Bridge onChangeUser={() => setGetPhoneToken(null)} />
+          <Bridge signedIn={signedIn} onSignedOut={signOut} />
         </VoipPhoneProvider>
       ) : (
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault()
-            // The password stays in this frame's memory, for token renewal, until sign-out.
+            // The password is sent once and not kept; the session it buys renews the phone token.
             const { email, password } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
-            setGetPhoneToken(() => () => loginPhoneToken({ origin: SERVER, email, password }))
+            setUsername(email)
+            setError("")
+            const getToken = loginPhoneToken({ origin: SERVER, email, password })
+            setGetPhoneToken(() => getToken)
           }}
         >
           <h1 className="text-base font-semibold">Sign in to the phone</h1>
+          {error && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
+              {error}.
+              {hint && (
+                <>
+                  {" "}
+                  Use your full username, such as <span dir="ltr">1001@{host}</span>.
+                </>
+              )}
+            </p>
+          )}
           <label className={field}>
             Username
-            <Input required name="email" autoComplete="username" spellCheck={false} />
+            <Input
+              required
+              name="email"
+              autoComplete="username"
+              spellCheck={false}
+              dir="ltr"
+              defaultValue={username}
+              placeholder={`1001@${host}`}
+            />
           </label>
           <label className={field}>
             Password
             <Input required name="password" type="password" autoComplete="current-password" />
           </label>
           <Button type="submit">Sign in</Button>
-          <p className="text-xs text-muted-foreground">{new URL(SERVER).host}</p>
+          <p className="text-xs text-muted-foreground">
+            Signs in to <span dir="ltr">{host}</span>. The page around this phone never sees your password, and the
+            password is not kept after sign-in.
+            {HOST && HOST !== "null" && (
+              <>
+                {" "}
+                <span dir="ltr">{new URL(HOST).host}</span> can start and end calls on this phone.
+              </>
+            )}
+          </p>
         </form>
       )}
     </main>
   )
 }
+
+// The theme sits on the document so the whole frame is one surface, whatever its height.
+if (DARK) document.documentElement.classList.add("dark")
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

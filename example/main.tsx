@@ -44,9 +44,9 @@ function LoginForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
       className="grid max-w-sm gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        // The password stays in memory, for token renewal, until the page closes or the user changes.
         const creds = Object.fromEntries(new FormData(event.currentTarget)) as Parameters<typeof loginPhoneToken>[0]
-        onSource(() => loginPhoneToken(creds))
+        // The password is sent once and not kept; the session it buys renews the phone token.
+        onSource(loginPhoneToken(creds))
       }}
     >
       <label className={field}>

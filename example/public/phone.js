@@ -28,5 +28,7 @@
     if (event.origin !== base.origin || event.source !== frame.contentWindow) return;
     const { type } = event.data ?? {};
     if (type === 'voipappz-status' || type === 'voipappz-call') window.dispatchEvent(new CustomEvent(type, { detail: event.data }));
+    // The frame reports its height, so the phone is as tall as its content unless data-height fixed it.
+    if (type === 'voipappz-size' && !script.dataset.height && event.data.height > 0) frame.style.height = `${Math.ceil(event.data.height)}px`;
   });
 })();

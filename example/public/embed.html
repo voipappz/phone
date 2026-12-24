@@ -4,16 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VoipAppz phone in a plain HTML page</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Rubik:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="./site.css" />
     <style>
-      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
-      form { display: grid; gap: 0.5rem; margin: 1rem 0 1.5rem; }
-      input, button { font: inherit; padding: 0.5rem 0.75rem; }
+      body { max-width: 40rem; }
+      form { display: grid; gap: 0.5rem; margin: 1rem 0 1.5rem; justify-items: start; }
+      form input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
       #phone { max-width: 24rem; }
     </style>
   </head>
   <body>
     <h1>VoipAppz phone in a plain HTML page</h1>
-    <p><a href="./">Instructions, examples and help</a></p>
+    <p><a href="./">VoipAppz Browser Phone</a></p>
     <p>No React, no Tailwind, no build step on this page: one module and one function call.</p>
     <form id="source">
       <label for="token">Phone token or endpoint URL</label>
