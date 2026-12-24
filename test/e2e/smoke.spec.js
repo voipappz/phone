@@ -113,5 +113,10 @@ test('the integration example shows its own code and enables Call only when the 
   await expect(page.locator('#source')).toContainText('VoipAppz.dial(row.dataset.number)');
   await expect(page.locator('#source')).toContainText('https://voipappz.github.io/phone/phone.js');
   await expect(page.getByRole('button', { name: 'Call' }).first()).toBeDisabled();
+  for (const [tab, text] of [['React + Material UI', '@mui/material'], ['Vue', '<script setup>'], ['Angular', '@Component']]) {
+    await page.getByRole('button', { name: tab, exact: true }).click();
+    await expect(page.locator('#source')).toContainText(text);
+    await expect(page.locator('#source')).toContainText('voipappz-dial');
+  }
   expect(pageErrors).toEqual([]);
 });

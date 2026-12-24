@@ -18,6 +18,8 @@
       tr.calling td { background: #eef7fb; }
       #status { margin-top: 1rem; padding: 0.6rem 0.9rem; border: 1px solid #d8e1e8; border-radius: 8px; min-height: 1.6rem; }
       button:disabled { background: #a9b8c6; cursor: default; }
+      .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+      .tabs button[aria-pressed="false"] { background: #fff; color: #1f6f8f; border: 1px solid #1f6f8f; }
     </style>
   </head>
   <body>
@@ -44,7 +46,13 @@
       </div>
 
       <h2>The whole integration</h2>
-      <p>This is the code running on this page, nothing more. Three parts: load the phone, call a number, react to calls.</p>
+      <p>Plain HTML is the code running on this page, nothing more. Three parts: load the phone, call a number, react to calls. The other tabs are the same three parts as one component for each framework.</p>
+      <div class="tabs" role="group" aria-label="Framework">
+        <button type="button" aria-pressed="true" data-source="">Plain HTML</button>
+        <button type="button" aria-pressed="false" data-source="./frameworks/PhonePanel.jsx">React + Material UI</button>
+        <button type="button" aria-pressed="false" data-source="./frameworks/PhonePanel.vue">Vue</button>
+        <button type="button" aria-pressed="false" data-source="./frameworks/phone-panel.ts">Angular</button>
+      </div>
       <pre><code id="source"></code></pre>
       <button type="button" id="copy">Copy the code</button>
     </main>
@@ -80,7 +88,18 @@
       // Show the code above exactly as it runs, with the public address of the phone script.
       const loader = '<div id="phone"></div>\n<script src="https://voipappz.github.io/phone/phone.js" data-target="#phone"><\/script>\n\n<script>';
       const body = document.getElementById('integration').textContent.replace(/^\n+|\s+$/g, '').replace(/^ {6}/gm, '  ');
-      document.getElementById('source').textContent = `${loader}\n${body}\n<\/script>`;
+      const source = document.getElementById('source');
+      const plain = `${loader}\n${body}\n<\/script>`;
+      source.textContent = plain;
+      const tabs = document.querySelectorAll('.tabs button');
+      for (const tab of tabs) {
+        tab.onclick = async () => {
+          for (const other of tabs) other.setAttribute('aria-pressed', String(other === tab));
+          source.textContent = tab.dataset.source
+            ? await fetch(tab.dataset.source).then((response) => (response.ok ? response.text() : 'Could not load this example.'), () => 'Could not load this example.')
+            : plain;
+        };
+      }
       document.getElementById('copy').onclick = async (event) => {
         await navigator.clipboard.writeText(document.getElementById('source').textContent).catch(() => getSelection().selectAllChildren(document.getElementById('source')));
         event.target.textContent = 'Copied';
