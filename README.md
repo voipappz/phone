@@ -93,7 +93,15 @@ For a page that is not a shadcn React app (plain HTML, Angular, Vue, a Material 
 </script>
 ```
 
-It takes every `VoipPhoneProvider` prop below, with `autoConnect` defaulting to `false`. For production, copy `dist/voipappz-phone-embed.js` from the package into your own static assets instead of loading it from GitHub Pages, or import `mountPhone` from `@voipappz/phone/embed` with a bundler. The module is about 200 kB gzipped because it carries its own React. You cannot restyle or rearrange it beyond `theme`; for that, use the components. Try it on the [plain HTML example](https://voipappz.github.io/phone/embed.html).
+It takes every `VoipPhoneProvider` prop below, with `autoConnect` defaulting to `false`. The phone goes into an element of its own inside your container, and `destroy()` removes only that element. For production, copy `dist/voipappz-phone-embed.js` from the package into your own static assets instead of loading it from GitHub Pages. With a bundler you can import `mountPhone` from `@voipappz/phone/embed`, but the package declares React 19 as a peer, so an app on another React version should use the copied file. The module is about 200 kB gzipped because it carries its own React. Try it on the [plain HTML example](https://voipappz.github.io/phone/embed.html).
+
+Limits of the embed:
+
+- **Look and text.** You choose `theme`; the layout and the English text are fixed. It shows the phone panel without the status picker and Calls tab. To restyle, translate or rearrange, use the components.
+- **Content Security Policy.** The embed adds two inline `<style>` elements. If your policy restricts styles, pass `styleNonce` with your page's nonce, or allow inline styles for `style-src`. Allow your token route and the SIP `wss://` origin in `connect-src`.
+- **Page settings that reach in.** Sizes are in `rem`, so a page that changes the root font size (such as `html { font-size: 62.5% }`) shrinks the phone with it. The embed registers Tailwind's `--tw-*` CSS properties on the document, which a page with its own, different registrations of those names would notice.
+- **Frames.** Load and call the module inside the frame that shows the phone. A cross-origin iframe also needs `allow="microphone"` from the page that embeds it.
+- **Two phones for one account** on a page register twice; what happens then is up to your SIP gateway.
 
 ### Components
 
@@ -298,8 +306,9 @@ If you cannot access any of them, ask me for the README or the checkout path.
    { token } with Cache-Control: no-store. Use the app's existing error handling.
 3. Put the phone in the signed-in area. In a shadcn app, add the components
    with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`,
-   wrap the shell in VoipPhoneProvider and render Phone. Otherwise build the
-   controls on useVoipPhone(). Fetch a fresh phone token through
+   wrap the shell in VoipPhoneProvider and render Phone. In another React 19
+   app that wants its own controls, build them on useVoipPhone(). In any other
+   app, use mountPhone from the standalone embed. Fetch a fresh phone token through
    getPhoneToken, and unmount the provider when the user signs out.
 4. Use the SIP connection options in the guide if this deployment needs a WSS
    fallback or custom ICE servers. Keep API credentials in server environment

@@ -5,7 +5,7 @@ description: Add the VoipAppz browser phone (@voipappz/phone, a WebRTC softphone
 
 # VoipAppz browser phone
 
-A WebRTC softphone for React 19 apps. The engine is the `@voipappz/phone` package (a provider and a hook). The interface is a set of shadcn/ui components that the shadcn CLI copies into the host app. The phone registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
+A WebRTC softphone for web apps. The engine is the `@voipappz/phone` package (a provider and a hook, for React 19). The interface is a set of shadcn/ui components that the shadcn CLI copies into a React host app; any other page uses a standalone embed of the same phone. The phone registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
 
 Full guide for humans: https://github.com/voipappz/phone
 Working example you can try: https://voipappz.github.io/phone/
@@ -115,7 +115,7 @@ A call that has ended stays in `call` with `state: 'ended'` for about a second: 
 </script>
 ```
 
-`mountPhone(container, options)` takes the provider props from step 2 plus `theme: 'light' | 'dark'` and `diagnostics: boolean`; `autoConnect` defaults to `false`. With a bundler, import it from `@voipappz/phone/embed`. It bundles its own React and renders in a shadow root, so it works beside any framework and its look cannot be changed beyond `theme`. Skip step 2: the embed includes the provider.
+`mountPhone(container, options)` takes the provider props from step 2 plus `theme: 'light' | 'dark'` and `diagnostics: boolean`; `autoConnect` defaults to `false`. With a bundler, import it from `@voipappz/phone/embed`. It bundles its own React and renders in a shadow root inside an element of its own, so it works beside any framework; its look and English text cannot be changed beyond `theme`. Use the copied file, not the npm import, when the host is not on React 19. On a page with a strict Content Security Policy pass `styleNonce`. Call it from the frame that shows the phone. The embed includes the provider, so write only step 2's `getPhoneToken` function, not the provider.
 
 ## Optional: live events over the cable
 

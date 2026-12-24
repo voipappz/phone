@@ -127,3 +127,11 @@
     @apply bg-background text-foreground;
     }
 }
+/* Forced colours (Windows high contrast) drop the box-shadow focus ring, and the
+   keypad has no border to fall back on. Unlayered, so it beats `outline-none`. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
