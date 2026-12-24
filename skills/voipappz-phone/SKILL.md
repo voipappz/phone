@@ -14,7 +14,7 @@ Working example you can try: https://voipappz.github.io/phone/
 
 Inspect the host app's auth, backend routes and frontend conventions first, and follow them. You cannot create VoipAppz devices or API tokens: ask the user for the API origin, a server-side API token, and how a signed-in user maps to a device UUID. Put the credentials in the server environment, with placeholders in code and docs.
 
-Check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If it is another React app and wants its own controls, build them on the hook (step 3b). For anything else (plain HTML, Angular, Vue, or a React app that just wants a ready phone), use the standalone embed (step 3c). There is no Material UI widget.
+If the user only wants a working phone on a page and is fine with signing in to VoipAppz inside it, use the iframe (step 3d): one tag, no backend work. Otherwise check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If it is another React app and wants its own controls, build them on the hook (step 3b). For anything else (plain HTML, Angular, Vue, or a React app that just wants a ready phone), use the standalone embed (step 3c). There is no Material UI widget.
 
 ## Rules
 
