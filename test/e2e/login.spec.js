@@ -9,9 +9,16 @@ const target = process.env.PHONE_E2E_LOGIN_DIAL || email?.split('@')[0];
 test('a user signs in with a username and password and places a call', async ({ page }) => {
   expect(Boolean(email && password), 'Set PHONE_E2E_LOGIN_EMAIL and PHONE_E2E_LOGIN_PASSWORD').toBe(true);
   const inviteReplies = []; // SIP status codes answering our INVITE
+  // What the server answered our REGISTER: the status line and the headers that
+  // explain a refusal. Never the challenge (WWW-Authenticate) or our own request.
+  const registerReplies = [];
   page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => {
-    const reply = /^SIP\/2\.0 (\d{3})[\s\S]*^CSeq:\s*\d+ INVITE/mi.exec(String(payload));
+    const text = String(payload);
+    const reply = /^SIP\/2\.0 (\d{3})[\s\S]*^CSeq:\s*\d+ INVITE/mi.exec(text);
     if (reply) inviteReplies.push(Number(reply[1]));
+    if (/^SIP\/2\.0 \d{3}[\s\S]*^CSeq:\s*\d+ REGISTER/mi.test(text)) {
+      registerReplies.push(text.split(/\r?\n/).filter((line) => /^(SIP\/2\.0|Warning|Reason|Server|User-Agent|Retry-After|P-[\w-]+|X-[\w-]+):?/i.test(line)).join(' | '));
+    }
   }));
 
   await page.goto('/crm.html');
@@ -21,7 +28,7 @@ test('a user signs in with a username and password and places a call', async ({ 
   await page.getByRole('button', { name: 'Use this user' }).click();
   await page.getByRole('button', { name: 'Sign in' }).click();
   const status = page.getByRole('region', { name: 'Phone' }).getByRole('status');
-  await expect(status).toHaveText('Ready', { timeout: 30_000 });
+  await expect(status, `The server should accept the registration (REGISTER replies: ${registerReplies.join(' ;; ') || 'none'})`).toHaveText('Ready', { timeout: 30_000 });
   await expect(page.getByRole('button', { name: /^Call Omar Haddad/ })).toBeEnabled();
 
   await page.getByRole('textbox', { name: 'Number or extension' }).fill(target);
