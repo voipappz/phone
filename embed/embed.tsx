@@ -13,6 +13,11 @@ export type MountPhoneOptions = Omit<VoipPhoneProviderProps, "children"> & {
   theme?: "light" | "dark"
   /** The Diagnostics button in the phone header. Default true; false removes it. */
   diagnostics?: boolean
+  /**
+   * No card of its own: no border, rounding or background, and the full width of your container.
+   * For a host panel or drawer that already frames the phone. Give that panel the theme's colour.
+   */
+  flush?: boolean
   /** For a page whose Content Security Policy allows styles by nonce: put it on the embed's two style elements. */
   styleNonce?: string
 }
@@ -41,7 +46,7 @@ function registerProperties(nonce?: string) {
 
 export function mountPhone(
   container: Element,
-  { getPhoneToken, autoConnect = false, theme = "light", diagnostics = true, styleNonce, ...props }: MountPhoneOptions,
+  { getPhoneToken, autoConnect = false, theme = "light", diagnostics = true, flush = false, styleNonce, ...props }: MountPhoneOptions,
 ) {
   // Every check comes before the first change to the page.
   if (container?.nodeType !== 1) throw new TypeError("mountPhone needs a container element")
@@ -76,11 +81,11 @@ export function mountPhone(
     <div
       lang="en"
       dir="ltr"
-      className={`${theme === "dark" ? "dark rounded-xl bg-background p-3 " : ""}grid gap-3 font-sans text-foreground`}
+      className={`${theme === "dark" ? (flush ? "dark " : "dark rounded-xl bg-background p-3 ") : ""}grid gap-3 font-sans text-foreground`}
     >
       <VoipPhoneProvider {...props} autoConnect={autoConnect} getPhoneToken={getPhoneToken}>
         <Report onChange={report} />
-        <Phone noDiagnostics={!diagnostics} />
+        <Phone noDiagnostics={!diagnostics} className={flush ? "max-w-none rounded-none border-0 bg-transparent" : undefined} />
       </VoipPhoneProvider>
     </div>,
   )
