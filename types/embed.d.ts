@@ -5,6 +5,12 @@ export type MountPhoneOptions = Omit<VoipPhoneProviderProps, 'children'> & {
   theme?: 'light' | 'dark';
   /** The Diagnostics button in the phone header. Default true; false removes it. */
   diagnostics?: boolean;
+  /**
+   * No card of its own: no border, rounding or background, and the full width of your container.
+   * For a host panel or drawer that already frames the phone. Give that panel the theme's colour
+   * (dark: #1b2430, light: white).
+   */
+  flush?: boolean;
   /** For a page whose Content Security Policy allows styles by nonce. */
   styleNonce?: string;
 };

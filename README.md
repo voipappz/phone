@@ -89,6 +89,7 @@ For a page that is not a shadcn React app (plain HTML, Angular, Vue, a Material 
     },
     theme: 'dark',        // or 'light' (default)
     diagnostics: true,    // false removes the Diagnostics button from the phone header
+    // flush: true,       // no card of its own: for a drawer or panel that already frames the phone
     onIncomingCall: (call) => console.log('Incoming call from', call.remote),
   });
   // phone.destroy() when the user signs out.

@@ -1,6 +1,6 @@
 {
   "name": "@voipappz/phone",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "VoipAppz WebRTC phone for React apps: a provider and hook, signed in with a short-lived phone token from your backend, with shadcn components for the UI.",
   "license": "MIT",
   "repository": {
