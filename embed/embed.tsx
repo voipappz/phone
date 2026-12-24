@@ -1,8 +1,9 @@
 // The phone for any page: plain HTML, Angular, Vue, a Material UI app. One
 // module with React, the components and their styles inside. It renders in a
 // shadow root, so its styles and the page's never touch.
+import { useEffect } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { VoipPhoneProvider, type VoipPhoneProviderProps } from "@voipappz/phone"
+import { useVoipPhone, VoipPhoneProvider, type VoipPhone, type VoipPhoneProviderProps } from "@voipappz/phone"
 
 import { Phone } from "@/components/voipappz/phone"
 import css from "../example/shadcn.css?inline"
@@ -14,6 +15,13 @@ export type MountPhoneOptions = Omit<VoipPhoneProviderProps, "children"> & {
   diagnostics?: boolean
   /** For a page whose Content Security Policy allows styles by nonce: put it on the embed's two style elements. */
   styleNonce?: string
+}
+
+// Hands each new phone state to the page around the embed.
+function Report({ onChange }: { onChange: (phone: VoipPhone) => void }) {
+  const phone = useVoipPhone()
+  useEffect(() => onChange(phone), [phone, onChange])
+  return null
 }
 
 // The embed's own element inside your container. An attribute, not a WeakMap,
@@ -54,6 +62,14 @@ export function mountPhone(
   shadow.append(style, host)
   container.append(owned)
 
+  // What the host app reads: the same object useVoipPhone() returns inside the embed.
+  let current: VoipPhone | null = null
+  const listeners = new Set<(phone: VoipPhone) => void>()
+  const report = (phone: VoipPhone) => {
+    current = phone
+    listeners.forEach((listener) => listener(phone))
+  }
+
   const root: Root = createRoot(host)
   root.render(
     // The text is English and laid out left to right, whatever the page around it is.
@@ -63,14 +79,28 @@ export function mountPhone(
       className={`${theme === "dark" ? "dark rounded-xl bg-background p-3 " : ""}grid gap-3 font-sans text-foreground`}
     >
       <VoipPhoneProvider {...props} autoConnect={autoConnect} getPhoneToken={getPhoneToken}>
+        <Report onChange={report} />
         <Phone noDiagnostics={!diagnostics} />
       </VoipPhoneProvider>
     </div>,
   )
 
+  let destroyed = false
   return {
+    /** The phone's state and actions (dial, hangup, signIn...), or null until its first render. */
+    getPhone: () => current,
+    /** Calls `listener` with each new phone state. Returns a function that stops it. */
+    subscribe(listener: (phone: VoipPhone) => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     destroy() {
-      if (!owned.isConnected) return
+      if (destroyed) return
+      destroyed = true
+      listeners.clear()
+      current = null
       root.unmount()
       owned.remove()
     },

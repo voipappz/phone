@@ -38,6 +38,8 @@ test('the standalone embed mounts in a plain HTML page, styled, and tears down',
   await page.getByRole('button', { name: 'Mount the phone' }).click();
   const phone = page.getByRole('region', { name: 'Phone' }); // inside the shadow root
   await expect(phone.getByRole('status')).toHaveText('Signed out');
+  // The page reads the phone's state through the handle mountPhone returned.
+  await expect(page.locator('#host-status')).toHaveText('idle');
   // Styled from inside the shadow root: a real border, and the Call button's green.
   await expect(phone).toHaveCSS('border-top-width', '1px');
   await expect(phone).toHaveCSS('border-top-style', 'solid');
