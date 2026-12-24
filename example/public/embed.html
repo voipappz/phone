@@ -25,6 +25,7 @@
       <button type="submit">Mount the phone</button>
     </form>
     <div id="phone"></div>
+    <p>What this page reads from the phone: <output id="host-status">not mounted</output></p>
 
     <script type="module">
       import { mountPhone } from './voipappz-phone-embed.js';
@@ -47,6 +48,10 @@
           theme: document.getElementById('dark').checked ? 'dark' : 'light',
           diagnostics: true,
           onIncomingCall: (call) => console.log('Incoming call from', call.remote),
+        });
+        // The page around the phone can read its state and call dial(), hangup() and the rest.
+        phone.subscribe(({ status, call }) => {
+          document.getElementById('host-status').textContent = call ? `${status}, call ${call.state}` : status;
         });
       });
     </script>
