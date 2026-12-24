@@ -122,7 +122,7 @@
       "name": "transfer-control",
       "type": "registry:component",
       "title": "Transfer Control",
-      "description": "Blind transfer of the connected call.",
+      "description": "Blind and attended transfer of the connected call.",
       "dependencies": [
         "@voipappz/phone@github:voipappz/phone",
         "lucide-react"
@@ -216,6 +216,44 @@
       ]
     },
     {
+      "name": "phone-logs",
+      "type": "registry:component",
+      "title": "Phone Logs",
+      "description": "The recent SIP log, for support.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-logs.tsx",
+          "type": "registry:component",
+          "target": "@components/voipappz/phone-logs.tsx"
+        }
+      ]
+    },
+    {
+      "name": "phone-settings",
+      "type": "registry:component",
+      "title": "Phone Settings",
+      "description": "Who is signed in, when the sign-in renews, do not disturb, sign in and out.",
+      "dependencies": [
+        "@voipappz/phone@github:voipappz/phone"
+      ],
+      "registryDependencies": [
+        "https://voipappz.github.io/phone/r/phone-connect-button.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/voipappz/phone-settings.tsx",
+          "type": "registry:component",
+          "target": "@components/voipappz/phone-settings.tsx"
+        }
+      ]
+    },
+    {
       "name": "phone",
       "type": "registry:block",
       "title": "Phone",
@@ -225,13 +263,16 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "button",
         "https://voipappz.github.io/phone/r/phone-status.json",
         "https://voipappz.github.io/phone/r/phone-error.json",
         "https://voipappz.github.io/phone/r/phone-connect-button.json",
         "https://voipappz.github.io/phone/r/dialpad.json",
         "https://voipappz.github.io/phone/r/call-controls.json",
         "https://voipappz.github.io/phone/r/incoming-call.json",
-        "https://voipappz.github.io/phone/r/transfer-control.json"
+        "https://voipappz.github.io/phone/r/transfer-control.json",
+        "https://voipappz.github.io/phone/r/phone-settings.json",
+        "https://voipappz.github.io/phone/r/phone-logs.json"
       ],
       "files": [
         {

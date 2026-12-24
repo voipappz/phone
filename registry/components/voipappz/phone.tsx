@@ -1,36 +1,49 @@
 import * as React from "react"
 import { useVoipPhone } from "@voipappz/phone"
-import { Grip, History } from "lucide-react"
+import { Grip, History, ScrollText, Settings } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { CallControls } from "./call-controls"
 import { Dialpad } from "./dialpad"
 import { IncomingCall } from "./incoming-call"
 import { PhoneConnectButton } from "./phone-connect-button"
 import { PhoneError } from "./phone-error"
+import { PhoneLogs } from "./phone-logs"
+import { PhoneSettings } from "./phone-settings"
 import { PhoneStatus } from "./phone-status"
 import { TransferControl } from "./transfer-control"
 
 /**
  * The whole phone in one panel, composed from the separate pieces. Edit freely.
  * `presence` goes under the name (for example <PhonePresence />). Passing `calls`
- * (for example <PhoneCalls />) adds the Calls and Dialpad tabs.
+ * (for example <PhoneCalls />) adds the Calls and Dialpad tabs. The header has Settings
+ * and Logs buttons; `noSettings` and `noLogs` remove them.
  */
 export function Phone({
   className,
   presence,
   calls,
+  noSettings,
+  noLogs,
 }: {
   className?: string
   presence?: React.ReactNode
   calls?: React.ReactNode
+  noSettings?: boolean
+  noLogs?: boolean
 }) {
   const { account, call } = useVoipPhone()
   const [tab, setTab] = React.useState<"calls" | "dialpad">("dialpad")
+  const [tool, setTool] = React.useState<"settings" | "logs" | null>(null)
   const onCall = Boolean(call && call.state !== "ended")
   const name = account?.displayName || "Phone"
   // A live call always shows its controls and keypad, whichever tab was open.
   const showCalls = Boolean(calls) && tab === "calls" && !onCall
+  const tools = [
+    ...(noSettings ? [] : [["settings", "Settings", Settings] as const]),
+    ...(noLogs ? [] : [["logs", "Logs", ScrollText] as const]),
+  ]
   const tabs = [
     ["calls", "Calls", History],
     ["dialpad", "Dialpad", Grip],
@@ -60,21 +73,41 @@ export function Phone({
           {presence}
           <PhoneStatus />
         </div>
+        <div className="ms-auto flex self-start">
+          {tools.map(([key, label, Icon]) => (
+            <Button
+              key={key}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={label}
+              aria-pressed={tool === key}
+              className={cn("size-8 text-muted-foreground", tool === key && "bg-accent text-foreground")}
+              onClick={() => setTool(tool === key ? null : key)}
+            >
+              <Icon />
+            </Button>
+          ))}
+        </div>
       </header>
       <PhoneError />
       <IncomingCall />
       <CallControls />
       <TransferControl />
-      {showCalls ? calls : <Dialpad />}
-      <PhoneConnectButton variant="ghost" />
+      {tool === "settings" ? <PhoneSettings /> : tool === "logs" ? <PhoneLogs /> : showCalls ? calls : <Dialpad />}
+      {/* Not during a call: a slip on Sign out would end it. Settings keeps its own button. */}
+      {!tool && !onCall && <PhoneConnectButton variant="ghost" />}
       {calls && (
         <div role="group" aria-label="Phone view" className="-mx-4 -mb-4 grid grid-cols-2 border-t">
           {tabs.map(([key, label, Icon]) => (
             <button
               key={key}
               type="button"
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
+              aria-pressed={!tool && tab === key}
+              onClick={() => {
+                setTab(key)
+                setTool(null)
+              }}
               className={cn(
                 "grid justify-items-center gap-0.5 border-b-2 border-transparent py-2 text-xs font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent",
                 tab === key && "border-primary text-foreground",

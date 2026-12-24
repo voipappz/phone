@@ -73,7 +73,9 @@ This copies the components into `components/voipappz/` and installs `@voipappz/p
 | `IncomingCall` | `incoming-call` | Ringing call with Answer and Decline; render it somewhere always visible |
 | `CallControls` | `call-controls` | Current call, timer, mute, hold, hang up |
 | `Dialpad` | `dialpad` | Number entry and Call; keypad tones during a call |
-| `TransferControl` | `transfer-control` | Blind transfer |
+| `TransferControl` | `transfer-control` | Blind transfer, and attended transfer (Ask first, then Complete transfer or Cancel) |
+| `PhoneSettings` | `phone-settings` | Signed-in device, sign-in renewal time, do not disturb, sign in and out |
+| `PhoneLogs` | `phone-logs` | Recent SIP log with Clear |
 | `PhoneConnectButton` | `phone-connect-button` | Sign in and out |
 | `PhoneStatus` | `phone-status` | Registration state |
 | `PhoneError` | `phone-error` | Latest error |
