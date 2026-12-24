@@ -1,3 +1,4 @@
+import * as React from "react"
 import { useVoipPhone } from "@voipappz/phone"
 
 import { cn } from "@/lib/utils"
@@ -8,13 +9,29 @@ const time = (ts: number) => new Date(ts).toLocaleTimeString([], { hour12: false
 /** The engine's recent SIP log, newest last, for support. It is cleared on sign-out. */
 export function PhoneLogs({ className }: { className?: string }) {
   const { logs, clearLogs } = useVoipPhone()
+  const [copied, setCopied] = React.useState(false)
+  const copy = async () => {
+    const text = logs.map((entry) => `${new Date(entry.ts).toISOString()} ${entry.level} [${entry.category}] ${entry.content}`).join("\n")
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // No clipboard access (an iframe without permission): the log stays selectable.
+    }
+  }
   return (
     <section aria-label="Logs" className={cn("grid gap-2", className)}>
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold text-muted-foreground">SIP log · {logs.length}</h3>
-        <Button type="button" variant="ghost" size="sm" disabled={!logs.length} onClick={clearLogs}>
-          Clear
-        </Button>
+        <div className="flex">
+          <Button type="button" variant="ghost" size="sm" disabled={!logs.length} onClick={copy}>
+            {copied ? "Copied" : "Copy"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" disabled={!logs.length} onClick={clearLogs}>
+            Clear
+          </Button>
+        </div>
       </div>
       <div
         role="log"

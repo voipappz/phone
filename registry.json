@@ -272,7 +272,8 @@
         "https://voipappz.github.io/phone/r/incoming-call.json",
         "https://voipappz.github.io/phone/r/transfer-control.json",
         "https://voipappz.github.io/phone/r/phone-settings.json",
-        "https://voipappz.github.io/phone/r/phone-logs.json"
+        "https://voipappz.github.io/phone/r/phone-logs.json",
+        "https://voipappz.github.io/phone/r/phone-diagnostics.json"
       ],
       "files": [
         {

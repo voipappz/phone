@@ -32,3 +32,26 @@ export function describeConnectionFailure(wssUrl, error, pageProtocol = globalTh
     detail
   };
 }
+
+// A REGISTER the server answered with a refusal. SIP.js only moves the registerer to
+// Unregistered, so without this the phone says "Not registered" and nothing else.
+// Returns { message, hint }: `message` for the phone, `hint` for the log.
+export function describeRegisterRejection(code, reason = '') {
+  const status = `${code ?? '?'} ${reason}`.trim();
+  if (code === 401 || code === 403) {
+    return {
+      message: `The server refused this extension (${status})`,
+      hint: 'The SIP password or domain in the phone token does not match the extension, or the extension may not register from a browser. Sign in again as the user who owns the extension, and check the extension on the server.',
+    };
+  }
+  if (code === 404) {
+    return {
+      message: `The server does not know this extension (${status})`,
+      hint: 'The extension is not on this server: check the server address and the domain the phone token names.',
+    };
+  }
+  return {
+    message: `Registration refused (${status})`,
+    hint: 'The server answered the REGISTER with an error; its SIP log has the reason.',
+  };
+}

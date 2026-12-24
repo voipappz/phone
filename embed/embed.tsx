@@ -5,13 +5,12 @@ import { createRoot, type Root } from "react-dom/client"
 import { VoipPhoneProvider, type VoipPhoneProviderProps } from "@voipappz/phone"
 
 import { Phone } from "@/components/voipappz/phone"
-import { PhoneDiagnostics } from "@/components/voipappz/phone-diagnostics"
 import css from "../example/shadcn.css?inline"
 
 export type MountPhoneOptions = Omit<VoipPhoneProviderProps, "children"> & {
   /** "dark" shows the dark panel. Defaults to "light". */
   theme?: "light" | "dark"
-  /** Show the diagnostics panel under the phone. */
+  /** The Diagnostics button in the phone header. Default true; false removes it. */
   diagnostics?: boolean
   /** For a page whose Content Security Policy allows styles by nonce: put it on the embed's two style elements. */
   styleNonce?: string
@@ -34,7 +33,7 @@ function registerProperties(nonce?: string) {
 
 export function mountPhone(
   container: Element,
-  { getPhoneToken, autoConnect = false, theme = "light", diagnostics = false, styleNonce, ...props }: MountPhoneOptions,
+  { getPhoneToken, autoConnect = false, theme = "light", diagnostics = true, styleNonce, ...props }: MountPhoneOptions,
 ) {
   // Every check comes before the first change to the page.
   if (container?.nodeType !== 1) throw new TypeError("mountPhone needs a container element")
@@ -64,8 +63,7 @@ export function mountPhone(
       className={`${theme === "dark" ? "dark rounded-xl bg-background p-3 " : ""}grid gap-3 font-sans text-foreground`}
     >
       <VoipPhoneProvider {...props} autoConnect={autoConnect} getPhoneToken={getPhoneToken}>
-        <Phone />
-        {diagnostics && <PhoneDiagnostics />}
+        <Phone noDiagnostics={!diagnostics} />
       </VoipPhoneProvider>
     </div>,
   )

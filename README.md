@@ -88,7 +88,7 @@ For a page that is not a shadcn React app (plain HTML, Angular, Vue, a Material 
       return response.json();
     },
     theme: 'dark',        // or 'light' (default)
-    diagnostics: false,   // true adds the diagnostics panel
+    diagnostics: true,    // false removes the Diagnostics button from the phone header
     onIncomingCall: (call) => console.log('Incoming call from', call.remote),
   });
   // phone.destroy() when the user signs out.
@@ -113,7 +113,7 @@ One line, nothing to edit, no backend route. The user signs in to VoipAppz insid
 <script src="https://voipappz.github.io/phone/phone.js"></script>
 ```
 
-The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status`, `voipappz-call` and `voipappz-event` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, and `data-target="#some-element"` to place the phone inside an element.
+The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status`, `voipappz-call` and `voipappz-event` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, `data-target="#some-element"` to place the phone inside an element, and `data-debug` to print every command and event to the browser console while you integrate.
 
 #### Material UI, Vue, Angular and other frameworks
 
@@ -168,7 +168,7 @@ addEventListener('message', (event) => {
 });
 ```
 
-`voipappz-call` comes from the phone in the frame. `voipappz-event` comes from the VoipAppz server over its cable, which the frame opens when the user signs in: `{ kind: 'call', event: 'ringing' | 'answer' | 'hangup', call }` for the user's calls on any device, and `{ kind: 'tab', url }` for a screen pop. `voipappz-status` carries the cable's state in `cable` (`'ready'` when events are flowing). With `phone.js` the same three arrive as events on `window`.
+`voipappz-call` comes from the phone in the frame. `voipappz-event` comes from the VoipAppz server over its cable, which the frame opens when the user signs in: `{ kind: 'call', event: 'ringing' | 'answer' | 'hangup', call }` for the user's calls on any device, and `{ kind: 'tab', url }` for a screen pop. `voipappz-status` carries the cable's state in `cable` (`'ready'` when events are flowing) and, when the phone is not ready because of a failure, the reason in `error` (for example `The server refused this extension (403 Forbidden)`). With `phone.js` the same three arrive as events on `window`.
 
 Good to know:
 
@@ -195,7 +195,7 @@ Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html). Fo
 | `Dialpad` | `dialpad` | Number entry and Call; sends keypad tones during a call |
 | `TransferControl` | `transfer-control` | Transfer of the connected call: blind, or attended (Ask first, then Complete transfer or Cancel) |
 | `PhoneSettings` | `phone-settings` | Who is signed in, when the sign-in renews, do not disturb, sign in and out |
-| `PhoneLogs` | `phone-logs` | The recent SIP log with Clear, for support |
+| `PhoneLogs` | `phone-logs` | The recent SIP log with Copy and Clear, for support |
 | `PhoneConnectButton` | `phone-connect-button` | Sign in and sign out |
 | `PhoneStatus` | `phone-status` | Registration state, including do not disturb |
 | `PhoneError` | `phone-error` | The latest sign-in, connection or call error |
@@ -203,7 +203,7 @@ Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html). Fo
 | `PhonePresence` | `phone-presence` | Agent-status picker. Do not disturb is the phone's own; your app supplies and saves the other statuses |
 | `PhoneCalls` | `phone-calls` | Recent calls with call-back, from a list your app supplies |
 
-They are built from your own `Button` and `Input`, so they take your theme; the only fixed colours are the green Call button and the status colours. Once copied they are yours: restyle the markup and translate the text in place. `phone` brings every piece except `call-button`, `phone-diagnostics`, `phone-presence` and `phone-calls`.
+They are built from your own `Button` and `Input`, so they take your theme; the only fixed colours are the green Call button and the status colours. Once copied they are yours: restyle the markup and translate the text in place. `phone` brings every piece except `call-button`, `phone-presence` and `phone-calls`.
 
 `Phone` has two optional slots, laid out like the VoipAppz console phone. The phone keeps no agent status and no call history, so your app supplies both, from its API or from a live feed such as a WebSocket:
 
@@ -323,7 +323,9 @@ In a React integration, read `const { connected, status, lastError } = useVoipPh
 
 ### Debug registration and audio
 
-The example shows **Diagnostics** under the phone. For your own integration, add the `phone-diagnostics` component and render `<PhoneDiagnostics />` inside the provider.
+The phone header has three tool buttons: **Settings**, **Logs** and **Diagnostics** (`noSettings`, `noLogs` and `noDiagnostics` on `Phone` remove them). They are in the iframe phone and the embed too. In a custom layout render `<PhoneLogs />` and `<PhoneDiagnostics />` inside the provider.
+
+When the server refuses the registration, the phone shows the reason with the SIP code, for example `The server refused this extension (403 Forbidden)`, and **Logs** adds what to check. 401 and 403 mean the SIP password or domain in the phone token does not match the extension, or the extension may not register from a browser; 404 means the extension is not on that server. **Copy** in Logs puts the log on the clipboard to send to support.
 
 1. Before dialing, open **Diagnostics** and check **Phone token**, **SIP WebSocket**, and **SIP.js registration**. A healthy sign-in shows `accepted`, `Connected`, and `Registered`. **Initial REGISTER response** shows the final SIP response code when SIP.js reports it.
 2. Select **Check microphone** before a call to verify browser capture permission and availability. Capture stops as soon as the check finishes.

@@ -45,11 +45,13 @@ const withUnit = (value: number | null, unit: string) => (value == null ? null :
 /**
  * Connection states, live audio statistics, a microphone check and a report to download for support.
  * The report holds no phone numbers, tokens, credentials or network addresses. Samples only while open.
+ * `alwaysOpen` shows the panel without its toggle button, for a place that is already a panel.
  */
-export function PhoneDiagnostics({ className }: { className?: string }) {
+export function PhoneDiagnostics({ className, alwaysOpen }: { className?: string; alwaysOpen?: boolean }) {
   const { call, getDiagnostics } = useVoipPhone()
   const panelId = React.useId()
-  const [open, setOpen] = React.useState(false)
+  const [toggled, setOpen] = React.useState(false)
+  const open = alwaysOpen || toggled
   const [report, setReport] = React.useState<PhoneDiagnosticsReport | null>(null)
   const [unavailable, setUnavailable] = React.useState(false)
   const [mic, setMic] = React.useState<MicrophoneCheck | "checking" | null>(null)
@@ -74,17 +76,19 @@ export function PhoneDiagnostics({ className }: { className?: string }) {
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="justify-self-start"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-      >
-        Diagnostics
-      </Button>
+      {!alwaysOpen && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="justify-self-start"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
+        >
+          Diagnostics
+        </Button>
+      )}
       <section id={panelId} aria-label="Diagnostics" hidden={!open} className="grid gap-3">
         {unavailable && (
           <p role="alert" className="text-sm text-destructive">

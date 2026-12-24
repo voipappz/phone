@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VoipPhoneProvider, useVoipPhone } from './index.js';
 import { Phone } from '@/components/voipappz/phone';
-import { PhoneDiagnostics } from '@/components/voipappz/phone-diagnostics';
 import { makeToken } from '../test/makeToken.js';
 
 // The SIP engine is replaced: these tests are about signing in, the screen and
@@ -31,8 +30,7 @@ const fakeEngine = (overrides = {}) => ({
 // The provider, seen through the shadcn phone panel a host app would render.
 const VoipPhone = ({ diagnostics, ...props }) => (
   <VoipPhoneProvider {...props}>
-    <Phone />
-    {diagnostics && <PhoneDiagnostics />}
+    <Phone noDiagnostics={!diagnostics} />
   </VoipPhoneProvider>
 );
 
