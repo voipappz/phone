@@ -14,6 +14,10 @@
     ".": {
       "types": "./types/index.d.ts",
       "default": "./dist/voipappz-phone.js"
+    },
+    "./embed": {
+      "types": "./types/embed.d.ts",
+      "default": "./dist/voipappz-phone-embed.js"
     }
   },
   "files": [
@@ -28,8 +32,8 @@
   "sideEffects": false,
   "scripts": {
     "dev": "vite --config example/vite.config.js",
-    "build:example": "shadcn build -o example/public/r && vite build --config example/vite.config.js",
-    "build": "vite build",
+    "build:example": "shadcn build -o example/public/r && vite build --config example/vite.config.js && vite build --config vite.embed.config.js --outDir example/dist",
+    "build": "vite build && vite build --config vite.embed.config.js",
     "prepare": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

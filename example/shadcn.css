@@ -48,7 +48,9 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
+/* :host too, so the same file styles the standalone embed's shadow root. */
+:root,
+:host {
     --radius: 0.625rem;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);

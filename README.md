@@ -1,6 +1,6 @@
 # VoipAppz Browser Phone
 
-A WebRTC softphone for React 19 apps, delivered the [shadcn/ui](https://ui.shadcn.com) way: the calling engine is a small package, and the interface is a set of components that the shadcn CLI copies into your app. They handle registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Your backend supplies a phone token for the signed-in user. Try it on the [example site](https://voipappz.github.io/phone/).
+A WebRTC softphone for any web app. For React 19 apps it is delivered the [shadcn/ui](https://ui.shadcn.com) way: the calling engine is a small package, and the interface is a set of components that the shadcn CLI copies into your app. They handle registration, inbound and outbound calls, mute, hold, keypad tones, and blind transfer. Any other page embeds the same phone with [one function call](#any-other-page-the-standalone-embed). Your backend supplies a phone token for the signed-in user. Try it on the [example site](https://voipappz.github.io/phone/).
 
 ![VoipAppz phone panel with a status picker, number field, dial pad, green Call button and Calls and Dialpad tabs](docs/phone-preview.png)
 
@@ -69,6 +69,31 @@ export function SignedInShell({ contact }: { contact: { phone: string } }) {
 ```
 
 Unmount the provider when the user logs out or switches devices. For server-rendered apps, put it inside a client component.
+
+### Any other page: the standalone embed
+
+For a page that is not a shadcn React app (plain HTML, Angular, Vue, a Material UI app), `mountPhone` renders the same phone from one module. React, the components and their styles are inside it, and it renders in a shadow root, so its styles and your page's never touch.
+
+```html
+<div id="phone"></div>
+<script type="module">
+  import { mountPhone } from 'https://voipappz.github.io/phone/voipappz-phone-embed.js';
+
+  const phone = mountPhone(document.getElementById('phone'), {
+    getPhoneToken: async () => {
+      const response = await fetch('/api/phone-token', { cache: 'no-store' });
+      if (!response.ok) throw Object.assign(new Error('Could not sign in to the phone'), { status: response.status });
+      return response.json();
+    },
+    theme: 'dark',        // or 'light' (default)
+    diagnostics: false,   // true adds the diagnostics panel
+    onIncomingCall: (call) => console.log('Incoming call from', call.remote),
+  });
+  // phone.destroy() when the user signs out.
+</script>
+```
+
+It takes every `VoipPhoneProvider` prop below, with `autoConnect` defaulting to `false`. For production, copy `dist/voipappz-phone-embed.js` from the package into your own static assets instead of loading it from GitHub Pages, or import `mountPhone` from `@voipappz/phone/embed` with a bundler. The module is about 200 kB gzipped because it carries its own React. You cannot restyle or rearrange it beyond `theme`; for that, use the components. Try it on the [plain HTML example](https://voipappz.github.io/phone/embed.html).
 
 ### Components
 

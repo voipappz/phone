@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoipAppz phone in a plain HTML page</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
+      form { display: grid; gap: 0.5rem; margin: 1rem 0 1.5rem; }
+      input, button { font: inherit; padding: 0.5rem 0.75rem; }
+      #phone { max-width: 24rem; }
+    </style>
+  </head>
+  <body>
+    <h1>VoipAppz phone in a plain HTML page</h1>
+    <p>No React, no Tailwind, no build step on this page: one module and one function call.</p>
+    <form id="source">
+      <label for="token">Phone token or endpoint URL</label>
+      <input id="token" type="password" autocomplete="off" required />
+      <label><input id="dark" type="checkbox" /> Dark panel</label>
+      <button type="submit">Mount the phone</button>
+    </form>
+    <div id="phone"></div>
+
+    <script type="module">
+      import { mountPhone } from './voipappz-phone-embed.js';
+
+      let phone;
+      document.getElementById('source').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const source = document.getElementById('token').value.trim();
+        const isEndpoint = /^https?:\/\//.test(source) || source.startsWith('/');
+        phone?.destroy();
+        phone = mountPhone(document.getElementById('phone'), {
+          // In your site this fetches your own backend's token route.
+          getPhoneToken: async () => {
+            if (!isEndpoint) return source;
+            const response = await fetch(source, { cache: 'no-store' });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw Object.assign(new Error(body.error || 'Could not sign in to the phone'), { status: response.status });
+            return body;
+          },
+          theme: document.getElementById('dark').checked ? 'dark' : 'light',
+          diagnostics: true,
+          onIncomingCall: (call) => console.log('Incoming call from', call.remote),
+        });
+      });
+    </script>
+  </body>
+</html>
