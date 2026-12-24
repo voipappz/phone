@@ -12,10 +12,12 @@ it('logs in once, reuses the session for later phone tokens, and logs out on sig
     .mockImplementation(async () => json({ token: 'phone-token' }));
   vi.stubGlobal('fetch', fetch);
 
-  const getPhoneToken = loginPhoneToken(creds);
+  const onSession = vi.fn();
+  const getPhoneToken = loginPhoneToken({ ...creds, onSession });
   await expect(getPhoneToken()).resolves.toEqual({ token: 'phone-token' });
   await expect(getPhoneToken()).resolves.toEqual({ token: 'phone-token' });
   await getPhoneToken.signOut();
+  expect(onSession).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ token: 'session' }));
   expect(fetch.mock.calls.map(([url]) => url.href)).toEqual([
     'https://pbx.example/auth/user_login',
     'https://pbx.example/api/devices/dev-1/phone',

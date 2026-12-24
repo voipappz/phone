@@ -2,7 +2,7 @@
 // The embedding page names itself in ?origin=; only that site may send commands and receive call events.
 import { StrictMode, useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { VoipPhoneProvider, useVoipPhone } from "@voipappz/phone"
+import { VoipPhoneProvider, useVoipCable, useVoipPhone, type VoipCableOptions } from "@voipappz/phone"
 
 import "./shadcn.css"
 import { Button } from "@/components/ui/button"
@@ -27,11 +27,13 @@ const post = (message: object) => {
   if (HOST && HOST !== "null" && window.parent !== window) window.parent.postMessage(message, HOST)
 }
 
-function Bridge({ onSignedOut, signedIn }: { onSignedOut: () => void; signedIn: { current: boolean } }) {
+function Bridge({ onSignedOut, signedIn, cable }: { onSignedOut: () => void; signedIn: { current: boolean }; cable: VoipCableOptions | null }) {
   const phone = useVoipPhone()
   const latest = useRef(phone)
   latest.current = phone
   const { status, connected, call, account } = phone
+  // Live events from the VoipAppz server (calls on any of the user's devices, screen pops), passed to the embedding page.
+  const live = useVoipCable({ ...cable, onNotification: (event) => post({ type: "voipappz-event", event }) })
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -46,7 +48,7 @@ function Bridge({ onSignedOut, signedIn }: { onSignedOut: () => void; signedIn: 
     return () => window.removeEventListener("message", onMessage)
   }, [])
 
-  useEffect(() => post({ type: "voipappz-status", status, ready: connected }), [status, connected])
+  useEffect(() => post({ type: "voipappz-status", status, ready: connected, cable: live.status }), [status, connected, live.status])
   useEffect(() => {
     if (!call) return
     const { id, direction, remote, state, failureReason } = call
@@ -67,12 +69,15 @@ function Frame() {
   const [username, setUsername] = useState("")
   const [error, setError] = useState("")
   const [hint, setHint] = useState(false)
+  const [cable, setCable] = useState<VoipCableOptions | null>(null)
   const signedIn = useRef(false)
   const field = "grid gap-1.5 text-sm font-medium"
   const host = serverHost
   const signOut = () => {
     void getPhoneToken?.signOut()
     setGetPhoneToken(null)
+    setCable(null)
+    post({ type: "voipappz-status", status: "idle", ready: false, cable: "off" })
   }
 
   // The embedding page fits the frame to the phone, so a short sign-in form is not a tall empty box.
@@ -102,10 +107,11 @@ function Frame() {
             setHint(status === 401 || status === 403)
             setError(failure.message)
             setGetPhoneToken(null)
+            setCable(null)
           }}
         >
           <Phone />
-          <Bridge signedIn={signedIn} onSignedOut={signOut} />
+          <Bridge signedIn={signedIn} onSignedOut={signOut} cable={cable} />
         </VoipPhoneProvider>
       ) : (
         <form
@@ -116,7 +122,9 @@ function Frame() {
             const { email, password } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
             setUsername(email)
             setError("")
-            const getToken = loginPhoneToken({ origin: SERVER, email, password })
+            const onSession = (session: { token: string; user?: { uuid?: string } }) =>
+              setCable({ origin: SERVER, token: session.token, userUuid: session.user?.uuid })
+            const getToken = loginPhoneToken({ origin: SERVER, email, password, onSession })
             setGetPhoneToken(() => getToken)
           }}
         >
@@ -155,7 +163,7 @@ function Frame() {
             {HOST && HOST !== "null" && (
               <>
                 {" "}
-                <span dir="ltr">{new URL(HOST).host}</span> can start and end calls on this phone.
+                <span dir="ltr">{new URL(HOST).host}</span> can start and end calls on this phone and sees your calls.
               </>
             )}
           </p>

@@ -47,7 +47,8 @@ export function invitePhoneToken({ origin, code, onSession }) {
 // called, and is not kept: the session it buys, held in memory only, fetches
 // every later phone token. When the session ends the user signs in again.
 // Returns the getPhoneToken function; `signOut()` on it ends the session.
-export function loginPhoneToken({ origin, email, password }) {
+// `onSession` receives the session once, so the page can also open the cable.
+export function loginPhoneToken({ origin, email, password, onSession }) {
   const session = (async () => {
     const api = apiFor(origin);
     const login = await api('/auth/user_login', { method: 'POST', body: new URLSearchParams({ email, password }) });
@@ -55,6 +56,7 @@ export function loginPhoneToken({ origin, email, password }) {
     const body = await login.json();
     if (body.otp_sent) fail('This user needs a one-time code, which the example does not support', 403);
     if (typeof body.token !== 'string' || !body.token) fail('Login returned no session');
+    onSession?.(body);
     return { api, body };
   })();
   session.catch(() => {}); // reported to whoever asks for a token
