@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoipAppz phone: integration example</title>
+    <meta name="description" content="A small customer list with the VoipAppz phone integrated: click to call and a caller pop-up, with the complete code." />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@700&family=Rubik:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="./site.css" />
+    <style>
+      .app { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; margin-top: 1.5rem; }
+      .crm { flex: 1; min-width: 19rem; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { text-align: start; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid #e5e7eb; }
+      th { font-weight: 500; color: #5b6a82; font-size: 0.9rem; }
+      td:last-child { text-align: end; padding-inline-end: 0; }
+      tr.calling td { background: #eef7fb; }
+      #status { margin-top: 1rem; padding: 0.6rem 0.9rem; border: 1px solid #d8e1e8; border-radius: 8px; min-height: 1.6rem; }
+      button:disabled { background: #a9b8c6; cursor: default; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="./">VoipAppz Browser Phone</a></p>
+      <h1>Integration example</h1>
+      <p class="lead">A customer list with the phone added. Sign in on the phone, then press Call next to a customer.</p>
+
+      <div class="app">
+        <!-- 1. Where the phone goes. -->
+        <div id="phone"></div>
+
+        <div class="crm">
+          <table>
+            <thead><tr><th>Customer</th><th>Number</th><th></th></tr></thead>
+            <tbody id="customers">
+              <tr data-number="100"><td>Dana Levi</td><td>100</td><td><button type="button" disabled>Call</button></td></tr>
+              <tr data-number="200"><td>Omar Haddad</td><td>200</td><td><button type="button" disabled>Call</button></td></tr>
+              <tr data-number="300"><td>Maya Cohen</td><td>300</td><td><button type="button" disabled>Call</button></td></tr>
+            </tbody>
+          </table>
+          <p id="status" role="status">Sign in on the phone to start calling.</p>
+        </div>
+      </div>
+
+      <h2>The whole integration</h2>
+      <p>This is the code running on this page, nothing more. Three parts: load the phone, call a number, react to calls.</p>
+      <pre><code id="source"></code></pre>
+      <button type="button" id="copy">Copy the code</button>
+    </main>
+
+    <script id="load" src="./phone.js" data-target="#phone"></script>
+    <script id="integration">
+      const rows = document.querySelectorAll('#customers tr');
+      const status = document.getElementById('status');
+      const nameOf = (number) => [...rows].find((row) => row.dataset.number === number)?.cells[0].textContent ?? number;
+
+      // 2. Click to call: one line per button.
+      for (const row of rows) {
+        row.querySelector('button').onclick = () => VoipAppz.dial(row.dataset.number);
+      }
+
+      // 3. React to the phone. `ready` is true once the user has signed in.
+      addEventListener('voipappz-status', (event) => {
+        for (const row of rows) row.querySelector('button').disabled = !event.detail.ready;
+        status.textContent = event.detail.ready ? 'Ready. Press Call next to a customer.' : 'Sign in on the phone to start calling.';
+      });
+
+      // Every call, in or out: show who it is. A real app would open the customer's record here.
+      addEventListener('voipappz-call', (event) => {
+        const { direction, remote, state } = event.detail.call;
+        const who = nameOf(remote);
+        const text = { ringing: direction === 'inbound' ? `Incoming call from ${who}` : `Ringing ${who}…`,
+          connecting: `Calling ${who}…`, active: `On a call with ${who}`, ended: `Call with ${who} ended` };
+        status.textContent = text[state];
+        for (const row of rows) row.classList.toggle('calling', row.dataset.number === remote && state !== 'ended');
+      });
+    </script>
+    <script>
+      // Show the code above exactly as it runs, with the public address of the phone script.
+      const loader = '<div id="phone"></div>\n<script src="https://voipappz.github.io/phone/phone.js" data-target="#phone"><\/script>\n\n<script>';
+      const body = document.getElementById('integration').textContent.replace(/^\n+|\s+$/g, '').replace(/^ {6}/gm, '  ');
+      document.getElementById('source').textContent = `${loader}\n${body}\n<\/script>`;
+      document.getElementById('copy').onclick = async (event) => {
+        await navigator.clipboard.writeText(document.getElementById('source').textContent).catch(() => getSelection().selectAllChildren(document.getElementById('source')));
+        event.target.textContent = 'Copied';
+        setTimeout(() => { event.target.textContent = 'Copy the code'; }, 2000);
+      };
+    </script>
+  </body>
+</html>

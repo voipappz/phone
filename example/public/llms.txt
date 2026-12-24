@@ -25,3 +25,4 @@ All instructions, examples and help for people are on one page: https://voipappz
 - [CRM-style example](https://raw.githubusercontent.com/voipappz/phone/main/example/main.tsx): provider, phone panel, click to call, call events, diagnostics
 - [Example token route](https://raw.githubusercontent.com/voipappz/phone/main/example/phone-token-route.js): one device, localhost only
 - [Iframe example](https://voipappz.github.io/phone/iframe.html): the phone in one `<iframe>` tag (`frame.html?origin=<your origin>`), with `voipappz-dial` commands and `voipappz-call` events over `postMessage`
+- [Integration example](https://voipappz.github.io/phone/integrate.html): a customer list with the phone added by `phone.js`, click to call with `VoipAppz.dial`, and a caller pop-up from `voipappz-call` events; the page shows its own complete code ([source](https://raw.githubusercontent.com/voipappz/phone/main/example/public/integrate.html))
