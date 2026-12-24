@@ -120,3 +120,36 @@ test('the integration example shows its own code and enables Call only when the 
   }
   expect(pageErrors).toEqual([]);
 });
+
+test('a registration the server refuses shows the reason, the SIP code and what to check', async ({ page }) => {
+  // The SIP server is played here: it answers every REGISTER with 403, as a server does for a wrong SIP password.
+  await page.routeWebSocket('wss://sip.smoke.invalid/', (socket) => {
+    socket.onMessage((message) => {
+      const lines = String(message).split('\r\n');
+      if (!lines[0].startsWith('REGISTER ')) return;
+      const header = (name) => lines.find((line) => line.toLowerCase().startsWith(`${name}:`));
+      socket.send([
+        'SIP/2.0 403 Forbidden', header('via'), header('from'), `${header('to')};tag=smoke`, header('call-id'), header('cseq'),
+        'Content-Length: 0', '', '',
+      ].join('\r\n'));
+    });
+  });
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const claims = { sub: 'smoke', username: '6006', password: 'not-the-password', domain: 'sip.smoke.invalid', wss_server: 'wss://sip.smoke.invalid/', exp: Math.floor(Date.now() / 1000) + 3600 };
+  const token = `${part({ alg: 'none' })}.${part(claims)}.`;
+
+  await page.goto('/crm.html');
+  await page.getByRole('button', { name: 'Manual token' }).click();
+  await page.getByLabel('Phone token or endpoint URL').fill(token);
+  await page.getByRole('button', { name: 'Use token source' }).click();
+  const phone = page.getByRole('region', { name: 'Phone' });
+  await phone.getByRole('button', { name: 'Sign in' }).click();
+
+  await expect(phone.getByRole('alert')).toHaveText('The server refused this extension (403 Forbidden)');
+  await expect(phone.getByRole('status')).toHaveText('Connection failed');
+  await expect(phone.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  await phone.getByRole('button', { name: 'Logs' }).click();
+  await expect(phone.getByRole('log')).toContainText('SIP password or domain');
+  await phone.getByRole('button', { name: 'Diagnostics' }).click();
+  await expect(phone.getByRole('region', { name: 'Diagnostics' }).getByText('403')).toBeVisible();
+});

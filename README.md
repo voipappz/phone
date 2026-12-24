@@ -336,7 +336,7 @@ For a custom React UI, read `getDiagnostics` from `useVoipPhone()` during render
 
 ## End-to-end tests
 
-GitHub Actions runs the unit tests, example build, and Chromium smoke test on pull requests and pushes to `main`. The smoke test loads the built example app and checks token fetching, the denied-access state, the diagnostics report, and teardown. It uses no VoipAppz credentials.
+GitHub Actions runs the unit tests, example build, and Chromium smoke test on pull requests and pushes to `main`. The smoke test loads the built example app and checks token fetching, the denied-access state, a refused registration (403 from a played SIP server), the diagnostics report, and teardown. It uses no VoipAppz credentials.
 
 ```sh
 npm ci
