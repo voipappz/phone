@@ -28,7 +28,13 @@ test('a user signs in with a username and password and places a call', async ({ 
   await page.getByRole('button', { name: 'Use this user' }).click();
   await page.getByRole('button', { name: 'Sign in' }).click();
   const status = page.getByRole('region', { name: 'Phone' }).getByRole('status');
-  await expect(status, `The server should accept the registration (REGISTER replies: ${registerReplies.join(' ;; ') || 'none'})`).toHaveText('Ready', { timeout: 30_000 });
+  try {
+    await expect(status).toHaveText('Ready', { timeout: 30_000 });
+  } catch (error) {
+    // Built after the wait, so it holds what the server answered and what the phone showed.
+    const shown = await page.getByRole('region', { name: 'Phone' }).getByRole('alert').allTextContents().catch(() => []);
+    throw new Error(`The phone did not register. It showed: ${shown.join(' / ') || 'no error'}. REGISTER replies: ${registerReplies.join(' ;; ') || 'none'}`, { cause: error });
+  }
   await expect(page.getByRole('button', { name: /^Call Omar Haddad/ })).toBeEnabled();
 
   await page.getByRole('textbox', { name: 'Number or extension' }).fill(target);
