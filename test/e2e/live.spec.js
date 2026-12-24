@@ -23,7 +23,7 @@ async function newPhone(context) {
 }
 
 async function register(page, role) {
-  await page.goto('/');
+  await page.goto('/crm.html');
   await page.getByRole('button', { name: 'Manual token' }).click();
   await page.getByLabel('Phone token or endpoint URL').fill(`/api/phone-token/${role}`);
   await page.getByRole('button', { name: 'Use token source' }).click();

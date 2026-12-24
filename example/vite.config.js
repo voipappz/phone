@@ -28,6 +28,6 @@ export default defineConfig(({ mode }) => ({
       { find: '@voipappz/phone', replacement: fileURLToPath(new URL('../src/index.js', import.meta.url)) },
     ],
   },
-  build: { rollupOptions: { input: [`${root}index.html`, `${root}frame.html`] } },
+  build: { rollupOptions: { input: [`${root}index.html`, `${root}crm.html`, `${root}frame.html`] } },
   server: { host: '127.0.0.1' },
 }));

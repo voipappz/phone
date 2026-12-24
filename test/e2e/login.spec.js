@@ -14,7 +14,7 @@ test('a user signs in with a username and password and places a call', async ({ 
     if (reply) inviteReplies.push(Number(reply[1]));
   }));
 
-  await page.goto('/');
+  await page.goto('/crm.html');
   if (process.env.PHONE_E2E_API_ORIGIN) await page.getByLabel('VoipAppz server').fill(process.env.PHONE_E2E_API_ORIGIN);
   await page.getByLabel('Username').fill(email);
   await page.getByLabel('Password').fill(password);
