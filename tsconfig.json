@@ -15,6 +15,6 @@
       "@voipappz/phone": ["./types/index.d.ts"]
     }
   },
-  "include": ["registry", "types", "example/main.tsx"],
+  "include": ["registry", "types", "example/main.tsx", "embed"],
   "exclude": ["**/*.test.tsx"]
 }

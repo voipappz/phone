@@ -1,0 +1,17 @@
+import type { VoipPhoneProviderProps } from './index.js';
+
+export type MountPhoneOptions = Omit<VoipPhoneProviderProps, 'children'> & {
+  /** "dark" shows the dark panel. Defaults to "light". */
+  theme?: 'light' | 'dark';
+  /** Show the diagnostics panel under the phone. */
+  diagnostics?: boolean;
+  /** For a page whose Content Security Policy allows styles by nonce. */
+  styleNonce?: string;
+};
+
+/**
+ * Renders the phone in `container`, in an element of its own with a shadow root, in any web page.
+ * What the container already holds is left alone. Call it from the frame that holds the container.
+ * `autoConnect` defaults to false here: the user selects Sign in.
+ */
+export function mountPhone(container: Element, options: MountPhoneOptions): { destroy(): void };

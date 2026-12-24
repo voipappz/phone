@@ -29,3 +29,34 @@ test('the example signs in from a token endpoint, shows a refusal, and tears dow
   await page.getByRole('button', { name: 'Change token source' }).click();
   await expect(phone).toHaveCount(0);
 });
+
+test('the standalone embed mounts in a plain HTML page, styled, and tears down', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  await page.goto('/embed.html');
+  await page.getByLabel('Phone token or endpoint URL').fill('/api/phone-token/smoke');
+  await page.getByRole('button', { name: 'Mount the phone' }).click();
+  const phone = page.getByRole('region', { name: 'Phone' }); // inside the shadow root
+  await expect(phone.getByRole('status')).toHaveText('Signed out');
+  // Styled from inside the shadow root: a real border, and the Call button's green.
+  await expect(phone).toHaveCSS('border-top-width', '1px');
+  await expect(phone).toHaveCSS('border-top-style', 'solid');
+  const green = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'oklch(62.7% 0.194 149.214)'; // Tailwind's green-600
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(phone.getByRole('button', { name: 'Call', exact: true })).toHaveCSS('background-color', green);
+  await phone.getByRole('button', { name: 'Sign in' }).click();
+  await expect(phone.getByRole('alert')).toHaveText('Phone access denied');
+
+  // Remounting destroys the first phone: its error is gone and one phone is left.
+  await page.getByRole('button', { name: 'Mount the phone' }).click();
+  await expect(phone.getByRole('alert')).toHaveCount(0);
+  await expect(phone.getByRole('status')).toHaveText('Signed out');
+  await expect(phone).toHaveCount(1);
+  expect(await page.locator('#phone > [data-voipappz-phone]').count()).toBe(1);
+  expect(pageErrors).toEqual([]);
+});

@@ -30,7 +30,7 @@ One component, signed in with a short-lived phone token from the customer's own 
 
 ## Capabilities and Constraints
 
-- shadcn only (decided 2026-12-23, modelled on the Pipecat UI kit): the package is the engine, and the interface is separate shadcn/ui components copied into the host app (`registry/`). The Material UI widget and the plain-HTML `mountPhone` embed were removed. `VoipPhoneProvider` and `useVoipPhone()` let a host build its own controls (click to call).
+- shadcn only (decided 2026-12-23, modelled on the Pipecat UI kit): the package is the engine, and the interface is separate shadcn/ui components copied into the host app (`registry/`). The Material UI widget was removed. A standalone embed (`mountPhone`) came back on 2026-12-24, built from the same shadcn components in a shadow root, because the phone must embed in any application, not only shadcn React apps. `VoipPhoneProvider` and `useVoipPhone()` let a host build its own controls (click to call).
 - Sign-in is by phone token only. API credentials never reach the browser; the token must not be logged or stored.
 - Needs HTTPS (or localhost), a `wss://` SIP endpoint and microphone permission.
 - Text and styling are changed by editing the copied component files; they take the host's shadcn theme automatically. There is no Hebrew or right-to-left variant; it was not confirmed as a fixed requirement.

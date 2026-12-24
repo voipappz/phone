@@ -5,7 +5,7 @@ description: Add the VoipAppz browser phone (@voipappz/phone, a WebRTC softphone
 
 # VoipAppz browser phone
 
-A WebRTC softphone for React 19 apps. The engine is the `@voipappz/phone` package (a provider and a hook). The interface is a set of shadcn/ui components that the shadcn CLI copies into the host app. The phone registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
+A WebRTC softphone for web apps. The engine is the `@voipappz/phone` package (a provider and a hook, for React 19). The interface is a set of shadcn/ui components that the shadcn CLI copies into a React host app; any other page uses a standalone embed of the same phone. The phone registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
 
 Full guide for humans: https://github.com/voipappz/phone
 Working example you can try: https://voipappz.github.io/phone/
@@ -14,7 +14,7 @@ Working example you can try: https://voipappz.github.io/phone/
 
 Inspect the host app's auth, backend routes and frontend conventions first, and follow them. You cannot create VoipAppz devices or API tokens: ask the user for the API origin, a server-side API token, and how a signed-in user maps to a device UUID. Put the credentials in the server environment, with placeholders in code and docs.
 
-Check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If not, build the controls on the hook (step 3b). There is no plain-HTML embed and no Material UI widget.
+Check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If it is another React app and wants its own controls, build them on the hook (step 3b). For anything else (plain HTML, Angular, Vue, or a React app that just wants a ready phone), use the standalone embed (step 3c). There is no Material UI widget.
 
 ## Rules
 
@@ -103,6 +103,19 @@ function CallButton({ number }: { number: string }) {
 `useVoipPhone()` returns: `status` (`idle | connecting | registered | unregistered | reconnecting | failed`), `connected`, `account`, `call`, `muted`, `held`, `doNotDisturb`, `networkAvailable`, `lastError`, and the actions `signIn`, `signOut`, `dial(number)`, `answer`, `hangup`, `sendDtmf(digit)`, `setMuted(bool)`, `setHeld(bool)`, `setDoNotDisturb(bool)`, `transferBlind(number)`, `getDiagnostics()`. The engine also exposes attended-transfer actions (`startAttendedTransfer`, `completeAttendedTransfer`, `cancelAttendedTransfer`), which are not in the shipped types.
 
 A call that has ended stays in `call` with `state: 'ended'` for about a second: treat `call && call.state !== 'ended'` as "on a call". Give every phone button `type="button"` so it never submits a surrounding form.
+
+## 3c. Any page: the standalone embed
+
+```html
+<div id="phone"></div>
+<script type="module">
+  import { mountPhone } from '/assets/voipappz-phone-embed.js'; // copied from node_modules/@voipappz/phone/dist/
+  const phone = mountPhone(document.getElementById('phone'), { getPhoneToken, theme: 'light' });
+  // phone.destroy() on sign-out
+</script>
+```
+
+`mountPhone(container, options)` takes the provider props from step 2 plus `theme: 'light' | 'dark'` and `diagnostics: boolean`; `autoConnect` defaults to `false`. With a bundler, import it from `@voipappz/phone/embed`. It bundles its own React and renders in a shadow root inside an element of its own, so it works beside any framework; its look and English text cannot be changed beyond `theme`. Use the copied file, not the npm import, when the host is not on React 19. On a page with a strict Content Security Policy pass `styleNonce`. Call it from the frame that shows the phone. The embed includes the provider, so write only step 2's `getPhoneToken` function, not the provider.
 
 ## Optional: live events over the cable
 
