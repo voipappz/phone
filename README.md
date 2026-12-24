@@ -127,6 +127,8 @@ When the user is signed in to your application, hand the phone its token and the
 </script>
 ```
 
+**Security: host the frame yourself before you use this in production.** The phone token carries the extension's SIP password, and the hand-over gives it to the frame. With `https://voipappz.github.io/phone/` that frame is served from a site you do not control. Copy `frame.html`, its assets and `phone.js` from `example/dist` to your own domain (or use the embed or the React components, where the token never leaves your page), and load them from there.
+
 The function returns the token string or the API's `{ token }` response. The phone calls it again whenever it needs a fresh token, so do not cache the result. `VoipAppz.signOut()` signs the phone out and returns it to its own form. A failure (your route refusing, the token expired) comes back in `voipappz-status` as `error`. Live server events (`voipappz-event`) need the user's VoipAppz session, so they flow only when the user signs in inside the frame.
 
 With the plain iframe tag the same thing is three messages: wait for the frame's first `voipappz-status`, send `{ type: 'voipappz-sign-in' }`, and answer each `{ type: 'voipappz-token-request', id }` with `{ type: 'voipappz-token', id, token }` (or `{ type: 'voipappz-token', id, error: 'why' }`). `{ type: 'voipappz-sign-out' }` signs out.
