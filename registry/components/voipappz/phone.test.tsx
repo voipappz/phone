@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { VoipPhoneProvider } from "@voipappz/phone"
 
@@ -26,6 +26,8 @@ beforeEach(() => {
     status: "registered", call: null, muted: false, held: false, doNotDisturb: false, lastError: null, logs: [],
     register: vi.fn(async () => {}), unregister: vi.fn(async () => {}),
     dial: vi.fn(async () => {}), answer: vi.fn(async () => {}), hangup: vi.fn(async () => {}),
+    transfer: null, consult: null, clearLogs: vi.fn(),
+    startAttendedTransfer: vi.fn(async () => {}), completeAttendedTransfer: vi.fn(async () => {}), cancelAttendedTransfer: vi.fn(async () => {}),
     sendDtmf: vi.fn(), setMuted: vi.fn(), setDoNotDisturb: vi.fn(), setHeld: vi.fn(async () => {}), transferBlind: vi.fn(async () => {}),
   }
 })
@@ -101,4 +103,38 @@ it("never submits a form it sits in", () => {
   expect(engine.value.dial).toHaveBeenCalledWith("300")
   expect(document.querySelectorAll("form")).toHaveLength(1)
   expect(onSubmit).not.toHaveBeenCalled()
+})
+
+it("opens settings and logs from the header, and keeps Sign out away during a call", () => {
+  engine.value.logs = [{ ts: 0, level: "warn", category: "sip.Transport", content: "Connected" }]
+  const view = mount(<Phone />)
+  fireEvent.click(screen.getByRole("button", { name: "Logs" }))
+  expect(screen.getByRole("log").textContent).toContain("[sip.Transport] Connected")
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }))
+  expect(engine.value.clearLogs).toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+  fireEvent.click(screen.getByRole("checkbox", { name: "Do not disturb" }))
+  expect(engine.value.setDoNotDisturb).toHaveBeenCalledWith(true)
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy()
+
+  engine.value = { ...engine.value, call: call({ state: "active" }) }
+  view.rerender(<VoipPhoneProvider getPhoneToken={vi.fn()} autoConnect={false}><Phone /></VoipPhoneProvider>)
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull()
+})
+
+it("runs an attended transfer: ask first, then complete", async () => {
+  engine.value.call = call({ state: "active" })
+  const view = mount(<Phone />)
+  fireEvent.change(screen.getByRole("textbox", { name: "Transfer to" }), { target: { value: "200" } })
+  fireEvent.click(screen.getByRole("button", { name: "Ask first" }))
+  expect(engine.value.startAttendedTransfer).toHaveBeenCalledWith("200")
+  await act(async () => {}) // the request settles
+
+  engine.value = { ...engine.value, consult: call({ id: "c2", direction: "outbound", remote: "200", state: "active" }) }
+  view.rerender(<VoipPhoneProvider getPhoneToken={vi.fn()} autoConnect={false}><Phone /></VoipPhoneProvider>)
+  expect(screen.getByText(/Talking to/).textContent).toContain("200")
+  fireEvent.click(screen.getByRole("button", { name: "Complete transfer" }))
+  expect(engine.value.completeAttendedTransfer).toHaveBeenCalled()
 })

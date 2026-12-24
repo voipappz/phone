@@ -163,7 +163,9 @@ Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html).
 | `IncomingCall` | `incoming-call` | Announces a ringing call with Answer and Decline |
 | `CallControls` | `call-controls` | The current call, its timer, mute, hold, hang up |
 | `Dialpad` | `dialpad` | Number entry and Call; sends keypad tones during a call |
-| `TransferControl` | `transfer-control` | Blind transfer of the connected call |
+| `TransferControl` | `transfer-control` | Transfer of the connected call: blind, or attended (Ask first, then Complete transfer or Cancel) |
+| `PhoneSettings` | `phone-settings` | Who is signed in, when the sign-in renews, do not disturb, sign in and out |
+| `PhoneLogs` | `phone-logs` | The recent SIP log with Clear, for support |
 | `PhoneConnectButton` | `phone-connect-button` | Sign in and sign out |
 | `PhoneStatus` | `phone-status` | Registration state, including do not disturb |
 | `PhoneError` | `phone-error` | The latest sign-in, connection or call error |
