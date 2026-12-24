@@ -113,7 +113,7 @@ One line, nothing to edit, no backend route. The user signs in to VoipAppz insid
 <script src="https://voipappz.github.io/phone/phone.js"></script>
 ```
 
-The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status` and `voipappz-call` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, and `data-target="#some-element"` to place the phone inside an element.
+The phone appears where the line is. The script adds the iframe for you and gives the page `VoipAppz.dial('100')`, `VoipAppz.hangup()`, `VoipAppz.answer()`, and `voipappz-status`, `voipappz-call` and `voipappz-event` events on `window` (`event.detail` holds the message described below). Optional attributes: `data-theme="light"`, `data-server="https://your.voipappz.server"`, `data-width`, `data-height`, and `data-target="#some-element"` to place the phone inside an element.
 
 #### Material UI, Vue, Angular and other frameworks
 
@@ -164,8 +164,11 @@ addEventListener('message', (event) => {
   if (type === 'voipappz-status') console.log(status, ready); // ready: calls can be placed
   if (type === 'voipappz-call') console.log(call.direction, call.remote, call.state);
   // call.state: 'ringing' | 'connecting' | 'active' | 'ended'; call.failureReason when a call fails
+  if (type === 'voipappz-event') console.log(event.data.event); // live event from the VoipAppz server
 });
 ```
+
+`voipappz-call` comes from the phone in the frame. `voipappz-event` comes from the VoipAppz server over its cable, which the frame opens when the user signs in: `{ kind: 'call', event: 'ringing' | 'answer' | 'hangup', call }` for the user's calls on any device, and `{ kind: 'tab', url }` for a screen pop. `voipappz-status` carries the cable's state in `cable` (`'ready'` when events are flowing). With `phone.js` the same three arrive as events on `window`.
 
 Good to know:
 

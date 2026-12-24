@@ -1,6 +1,6 @@
 // The one-line install: <script src=".../phone.js"></script> puts the phone where the tag is.
 // It adds the iframe (frame.html) with this page as its `origin`, and gives the page
-// VoipAppz.dial(number), .hangup(), .answer() and `voipappz-status` / `voipappz-call` events.
+// VoipAppz.dial(number), .hangup(), .answer() and `voipappz-status` / `voipappz-call` / `voipappz-event` events.
 (() => {
   const script = document.currentScript;
   const base = new URL('.', script.src);
@@ -27,7 +27,7 @@
   window.addEventListener('message', (event) => {
     if (event.origin !== base.origin || event.source !== frame.contentWindow) return;
     const { type } = event.data ?? {};
-    if (type === 'voipappz-status' || type === 'voipappz-call') window.dispatchEvent(new CustomEvent(type, { detail: event.data }));
+    if (type === 'voipappz-status' || type === 'voipappz-call' || type === 'voipappz-event') window.dispatchEvent(new CustomEvent(type, { detail: event.data }));
     // The frame reports its height, so the phone is as tall as its content unless data-height fixed it.
     if (type === 'voipappz-size' && !script.dataset.height && event.data.height > 0) frame.style.height = `${Math.ceil(event.data.height)}px`;
   });

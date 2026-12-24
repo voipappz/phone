@@ -38,15 +38,17 @@ const sipOptions = {
 }
 const field = "grid gap-1.5 text-sm font-medium"
 
-function LoginForm({ onSource }: { onSource: (get: GetPhoneToken) => void }) {
+function LoginForm({ onSource, onCable }: { onSource: (get: GetPhoneToken) => void; onCable: (cable: VoipCableOptions) => void }) {
   return (
     <form
       className="grid max-w-sm gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        const creds = Object.fromEntries(new FormData(event.currentTarget)) as Parameters<typeof loginPhoneToken>[0]
-        // The password is sent once and not kept; the session it buys renews the phone token.
-        onSource(loginPhoneToken(creds))
+        const creds = Object.fromEntries(new FormData(event.currentTarget)) as Record<"origin" | "email" | "password", string>
+        // The password is sent once and not kept; the session it buys renews the phone token and opens the cable.
+        const onSession = (session: { token: string; user?: { uuid?: string } }) =>
+          onCable({ origin: creds.origin, token: session.token, userUuid: session.user?.uuid })
+        onSource(loginPhoneToken({ ...creds, onSession }))
       }}
     >
       <label className={field}>
@@ -287,7 +289,7 @@ function Example() {
           }
         />
       ) : mode === "login" ? (
-        <LoginForm onSource={(get) => setSource({ get })} />
+        <LoginForm onSource={(get) => setSource({ get })} onCable={setCable} />
       ) : mode === "code" ? (
         <CodeForm onSource={(get) => setSource({ get })} onCable={setCable} />
       ) : (
