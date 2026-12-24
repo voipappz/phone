@@ -82,4 +82,7 @@ test('the help page links every example and the LLM instructions', async ({ page
     expect((await request.get(new URL(href, page.url()).href)).status()).toBe(200);
   }
   await expect(page.locator('#prompt')).toContainText('llms.txt');
+  // The page installs the phone with the one-line script, as a customer would.
+  await expect(page.frameLocator('iframe[title="Phone"]').getByLabel('Username')).toBeVisible();
+  expect(await page.evaluate(() => typeof window.VoipAppz.dial)).toBe('function');
 });

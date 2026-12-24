@@ -2,7 +2,7 @@
 
 > A WebRTC softphone for web apps. In React 19 the engine is a provider and a hook, and the interface is shadcn/ui components copied into the host app; any other page embeds the same phone with one function call. It registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
 
-The simplest integration is one tag, with no code and no backend route; the user signs in to VoipAppz inside the frame:
+The simplest integration is one line in a plain HTML page, with nothing to edit and no backend route: `<script src="https://voipappz.github.io/phone/phone.js"></script>`. The phone appears where the line is; the page gets `VoipAppz.dial(number)`, `VoipAppz.hangup()`, `VoipAppz.answer()` and `voipappz-status` / `voipappz-call` events on `window` (`event.detail`). Optional `data-theme`, `data-server`, `data-width`, `data-height`, `data-target`. In a framework (React with Material UI, Vue, Angular) render the iframe yourself, with `origin` set to `window.location.origin`; the user signs in to VoipAppz inside the frame:
 
 ```html
 <iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example" allow="microphone; autoplay" style="border:0; width:340px; height:620px"></iframe>
