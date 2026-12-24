@@ -103,6 +103,8 @@ function Frame() {
     setCable(null)
     post({ type: "voipappz-status", status: "idle", ready: false, cable: "off" })
   }
+  const hasSource = useRef(false)
+  hasSource.current = Boolean(getPhoneToken)
   const latestSignOut = useRef(signOut)
   latestSignOut.current = signOut
 
@@ -110,9 +112,9 @@ function Frame() {
     const onMessage = (event: MessageEvent) => {
       if (!HOST || event.origin !== HOST || event.source !== window.parent) return
       const { type, id, token, error: refusal } = (event.data ?? {}) as Record<string, unknown>
-      if (type === "voipappz-sign-in" && TRUSTED_SERVER) {
+      // Not while a phone is signed in: replacing its token source would drop a live call.
+      if (type === "voipappz-sign-in" && TRUSTED_SERVER && !hasSource.current) {
         setError("")
-        setCable(null)
         setGetPhoneToken(() => hostToken)
       }
       if (type === "voipappz-sign-out") latestSignOut.current()
