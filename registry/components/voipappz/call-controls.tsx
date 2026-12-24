@@ -44,12 +44,14 @@ export function CallControls({ className }: { className?: string }) {
         <p className="text-sm text-muted-foreground tabular-nums">{line}</p>
       </div>
       {!ended && (
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant={muted ? "secondary" : "outline"} aria-pressed={muted} disabled={!active} onClick={() => setMuted(!muted)}>
+        // One row at any width: Mute and Hold share what Hang up leaves.
+        <div className="flex gap-2">
+          <Button type="button" className="min-w-0 flex-1 px-2" variant={muted ? "secondary" : "outline"} aria-pressed={muted} disabled={!active} onClick={() => setMuted(!muted)}>
             {muted ? <MicOff /> : <Mic />} Mute
           </Button>
           <Button
             type="button"
+            className="min-w-0 flex-1 px-2"
             variant={held ? "secondary" : "outline"}
             aria-pressed={held}
             disabled={!active}
@@ -57,7 +59,7 @@ export function CallControls({ className }: { className?: string }) {
           >
             {held ? <Play /> : <Pause />} Hold
           </Button>
-          <Button type="button" variant="destructive" className="ms-auto" onClick={() => hangup().catch(() => {})}>
+          <Button type="button" variant="destructive" className="shrink-0" onClick={() => hangup().catch(() => {})}>
             <PhoneOff /> Hang up
           </Button>
         </div>
