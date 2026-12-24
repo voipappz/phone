@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoipAppz phone in an iframe</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+      .row { display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; }
+      iframe { border: 0; border-radius: 12px; width: 340px; height: 620px; }
+      input, button { font: inherit; padding: 0.5rem 0.75rem; }
+      pre { background: #f4f4f5; padding: 0.75rem; overflow: auto; font-size: 0.85rem; }
+      #log { min-height: 8rem; }
+    </style>
+  </head>
+  <body>
+    <h1>VoipAppz phone in an iframe</h1>
+    <p>One tag puts the phone in any application. The user signs in inside the frame, so this page never sees the password.</p>
+    <div class="row">
+      <iframe id="phone" title="Phone" allow="microphone; autoplay"></iframe>
+      <div style="flex: 1; min-width: 18rem">
+        <h2>1. Add the tag</h2>
+        <pre id="tag"></pre>
+        <h2>2. Dial from your page</h2>
+        <p>
+          <label>Number <input id="number" inputmode="tel" value="100" /></label>
+          <button type="button" id="dial">Dial</button>
+          <button type="button" id="hangup">Hang up</button>
+        </p>
+        <pre>frame.contentWindow.postMessage({ type: 'voipappz-dial', number: '100' }, PHONE_ORIGIN)</pre>
+        <h2>3. Receive call events</h2>
+        <pre id="log" aria-live="polite">Events from the phone appear here.</pre>
+      </div>
+    </div>
+    <script>
+      const frame = document.getElementById('phone');
+      const src = new URL('frame.html', location.href);
+      src.searchParams.set('origin', location.origin); // the only site the phone will talk to
+      frame.src = src;
+      document.getElementById('tag').textContent =
+        `<iframe src="${src}"\n        allow="microphone; autoplay"\n        style="border:0; width:340px; height:620px"></iframe>`;
+      const send = (message) => frame.contentWindow.postMessage(message, src.origin);
+      document.getElementById('dial').onclick = () => send({ type: 'voipappz-dial', number: document.getElementById('number').value });
+      document.getElementById('hangup').onclick = () => send({ type: 'voipappz-hangup' });
+      const log = document.getElementById('log');
+      addEventListener('message', (event) => {
+        if (event.origin !== src.origin || event.source !== frame.contentWindow) return;
+        log.textContent = `${JSON.stringify(event.data)}\n${log.textContent}`.slice(0, 4000);
+      });
+    </script>
+  </body>
+</html>

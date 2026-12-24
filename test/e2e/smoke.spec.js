@@ -60,3 +60,17 @@ test('the standalone embed mounts in a plain HTML page, styled, and tears down',
   expect(await page.locator('#phone > [data-voipappz-phone]').count()).toBe(1);
   expect(pageErrors).toEqual([]);
 });
+
+test('the iframe phone shows its sign-in form and ignores an unnamed site', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  await page.goto('/iframe.html');
+  const frame = page.frameLocator('#phone');
+  await expect(frame.getByLabel('Username')).toBeVisible();
+  await expect(frame.getByLabel('Password')).toBeVisible();
+  await expect(page.locator('#tag')).toContainText('allow="microphone; autoplay"');
+  // A command before sign-in does nothing and breaks nothing.
+  await page.getByRole('button', { name: 'Dial' }).click();
+  await expect(frame.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

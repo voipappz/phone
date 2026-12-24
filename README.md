@@ -103,6 +103,57 @@ Limits of the embed:
 - **Frames.** Load and call the module inside the frame that shows the phone. A cross-origin iframe also needs `allow="microphone"` from the page that embeds it.
 - **Two phones for one account** on a page register twice; what happens then is up to your SIP gateway.
 
+### The simplest way: an iframe
+
+One tag, no code and no backend route. The user signs in to VoipAppz inside the frame, so your page never sees the password.
+
+```html
+<iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example"
+        allow="microphone; autoplay"
+        style="border:0; width:340px; height:620px"></iframe>
+```
+
+Settings go in the address:
+
+| Setting | Meaning |
+| --- | --- |
+| `origin` | Your application's origin, such as `https://your-app.example`. The only site the phone accepts commands from and sends events to. Leave it out and the phone works without messages. |
+| `theme` | `dark` (default) or `light`. |
+| `server` | The VoipAppz server to sign in to. Default `https://switch.voipappz.io`. |
+
+Dial from your page (click to call), and hang up or answer:
+
+```js
+const phone = document.querySelector('iframe').contentWindow;
+const PHONE = 'https://voipappz.github.io';
+phone.postMessage({ type: 'voipappz-dial', number: '100' }, PHONE);
+phone.postMessage({ type: 'voipappz-hangup' }, PHONE);
+phone.postMessage({ type: 'voipappz-answer' }, PHONE);
+```
+
+Receive what the phone is doing, for example to open the caller's record:
+
+```js
+addEventListener('message', (event) => {
+  if (event.origin !== PHONE) return;
+  const { type, status, ready, call } = event.data;
+  if (type === 'voipappz-status') console.log(status, ready); // ready: calls can be placed
+  if (type === 'voipappz-call') console.log(call.direction, call.remote, call.state);
+  // call.state: 'ringing' | 'connecting' | 'active' | 'ended'; call.failureReason when a call fails
+});
+```
+
+Good to know:
+
+- `allow="microphone; autoplay"` is required; without it the browser blocks call audio. A frame inside another frame needs it on both.
+- Your page must be served over HTTPS (or `localhost`).
+- The sign-in is kept in memory only: reloading the frame asks the user to sign in again.
+- With the phone open in several tabs, each tab is a separate phone and all of them ring.
+- If your Content Security Policy sets `frame-src`, allow the phone's origin.
+- For production, host `frame.html` yourself: build the example (`npm run build:example`) and serve `example/dist`.
+
+Try it on the [iframe example](https://voipappz.github.io/phone/iframe.html).
+
 ### Components
 
 | Component | Add with | What it does |

@@ -14,7 +14,7 @@ Working example you can try: https://voipappz.github.io/phone/
 
 Inspect the host app's auth, backend routes and frontend conventions first, and follow them. You cannot create VoipAppz devices or API tokens: ask the user for the API origin, a server-side API token, and how a signed-in user maps to a device UUID. Put the credentials in the server environment, with placeholders in code and docs.
 
-Check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If it is another React app and wants its own controls, build them on the hook (step 3b). For anything else (plain HTML, Angular, Vue, or a React app that just wants a ready phone), use the standalone embed (step 3c). There is no Material UI widget.
+If the user only wants a working phone on a page and is fine with signing in to VoipAppz inside it, use the iframe (step 3d): one tag, no backend work. Otherwise check for a `components.json` in the host app. If it has one, it uses shadcn/ui: install the components (step 3a). If it is another React app and wants its own controls, build them on the hook (step 3b). For anything else (plain HTML, Angular, Vue, or a React app that just wants a ready phone), use the standalone embed (step 3c). There is no Material UI widget.
 
 ## Rules
 
@@ -103,6 +103,16 @@ function CallButton({ number }: { number: string }) {
 `useVoipPhone()` returns: `status` (`idle | connecting | registered | unregistered | reconnecting | failed`), `connected`, `account`, `call`, `muted`, `held`, `doNotDisturb`, `networkAvailable`, `lastError`, and the actions `signIn`, `signOut`, `dial(number)`, `answer`, `hangup`, `sendDtmf(digit)`, `setMuted(bool)`, `setHeld(bool)`, `setDoNotDisturb(bool)`, `transferBlind(number)`, `getDiagnostics()`. It also returns the attended-transfer actions `startAttendedTransfer(number)`, `completeAttendedTransfer()`, `cancelAttendedTransfer()` with `transfer` and `consult` state, `logs` and `clearLogs()`, and, for an app that manages sign-in itself (no `getPhoneToken`, `autoConnect={false}`), `register(credentials, { wssUrl, domain })` and `unregister()`.
 
 A call that has ended stays in `call` with `state: 'ended'` for about a second: treat `call && call.state !== 'ended'` as "on a call". Give every phone button `type="button"` so it never submits a surrounding form.
+
+## 3d. No code at all: the iframe
+
+If the host only needs a working phone and can accept the user signing in to VoipAppz inside it, skip steps 1 to 3 and add one tag:
+
+```html
+<iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example" allow="microphone; autoplay" style="border:0; width:340px; height:620px"></iframe>
+```
+
+`origin` is the host page's origin: the only site the frame takes commands from and reports to. Optional `theme=light` and `server=<VoipAppz server>`. Commands, sent with `iframe.contentWindow.postMessage(message, 'https://voipappz.github.io')`: `{ type: 'voipappz-dial', number }`, `{ type: 'voipappz-hangup' }`, `{ type: 'voipappz-answer' }`. Events, received with a `message` listener that checks `event.origin`: `{ type: 'voipappz-status', status, ready }` and `{ type: 'voipappz-call', call: { id, direction, remote, state, failureReason } }`. The source is `example/frame.tsx`; self-host it for production.
 
 ## 3c. Any page: the standalone embed
 

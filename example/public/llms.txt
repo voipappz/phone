@@ -2,7 +2,15 @@
 
 > A WebRTC softphone for web apps. In React 19 the engine is a provider and a hook, and the interface is shadcn/ui components copied into the host app; any other page embeds the same phone with one function call. It registers to the VoipAppz SIP gateway with a short-lived phone token that the host app's backend supplies.
 
-To add the phone to an app, follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link. Any page that is not a shadcn React app embeds the phone with `mountPhone` from the standalone module (https://voipappz.github.io/phone/voipappz-phone-embed.js, example at https://voipappz.github.io/phone/embed.html). In a shadcn/ui app the components install with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`.
+The simplest integration is one tag, with no code and no backend route; the user signs in to VoipAppz inside the frame:
+
+```html
+<iframe src="https://voipappz.github.io/phone/frame.html?origin=https://your-app.example" allow="microphone; autoplay" style="border:0; width:340px; height:620px"></iframe>
+```
+
+`origin` is the embedding page's origin, the only site the frame accepts commands from and sends events to; optional `theme=light` and `server=<VoipAppz server origin>`. Commands: `iframe.contentWindow.postMessage({ type: 'voipappz-dial', number: '100' }, 'https://voipappz.github.io')`, and `{ type: 'voipappz-hangup' }`, `{ type: 'voipappz-answer' }`. Events arrive as `message` events from `https://voipappz.github.io` (check `event.origin`): `{ type: 'voipappz-status', status, ready }` and `{ type: 'voipappz-call', call: { id, direction, remote, state, failureReason } }`, where `state` is `ringing`, `connecting`, `active` or `ended`. The page must be HTTPS, and `allow="microphone; autoplay"` is required. Example: https://voipappz.github.io/phone/iframe.html
+
+For a phone that is part of the app (signed in by the app's own backend, restyled, translated), follow the integration skill. Install it with `npx skills add voipappz/phone --skill voipappz-phone`, or read it at the first link. Any page that is not a shadcn React app embeds the phone with `mountPhone` from the standalone module (https://voipappz.github.io/phone/voipappz-phone-embed.js, example at https://voipappz.github.io/phone/embed.html). In a shadcn/ui app the components install with `npx shadcn@latest add https://voipappz.github.io/phone/r/phone.json`.
 
 ## Docs
 
@@ -14,3 +22,4 @@ To add the phone to an app, follow the integration skill. Install it with `npx s
 
 - [CRM-style example](https://raw.githubusercontent.com/voipappz/phone/main/example/main.tsx): provider, phone panel, click to call, call events, diagnostics
 - [Example token route](https://raw.githubusercontent.com/voipappz/phone/main/example/phone-token-route.js): one device, localhost only
+- [Iframe example](https://voipappz.github.io/phone/iframe.html): the phone in one `<iframe>` tag (`frame.html?origin=<your origin>`), with `voipappz-dial` commands and `voipappz-call` events over `postMessage`
