@@ -27,6 +27,26 @@ const post = (message: object) => {
   if (HOST && HOST !== "null" && window.parent !== window) window.parent.postMessage(message, HOST)
 }
 
+// A page that already knows its user can supply the phone token itself (`voipappz-sign-in`), so the user
+// does not sign in again here. The frame asks for a token each time the phone needs one, renewals included.
+type TokenSource = (() => Promise<string>) & { signOut?: () => void }
+const waiting = new Map<string, { resolve: (token: string) => void; reject: (error: Error) => void }>()
+const hostToken: TokenSource = () =>
+  new Promise<string>((resolve, reject) => {
+    const id = crypto.randomUUID()
+    const timer = setTimeout(() => {
+      waiting.delete(id)
+      reject(new Error("The page around this phone did not supply a phone token"))
+    }, 15000)
+    const settle = <T,>(done: (value: T) => void) => (value: T) => {
+      clearTimeout(timer)
+      waiting.delete(id)
+      done(value)
+    }
+    waiting.set(id, { resolve: settle(resolve), reject: settle(reject) })
+    post({ type: "voipappz-token-request", id })
+  })
+
 function Bridge({ onSignedOut, signedIn, cable }: { onSignedOut: () => void; signedIn: { current: boolean }; cable: VoipCableOptions | null }) {
   const phone = useVoipPhone()
   const latest = useRef(phone)
@@ -69,7 +89,7 @@ function Bridge({ onSignedOut, signedIn, cable }: { onSignedOut: () => void; sig
 }
 
 function Frame() {
-  const [getPhoneToken, setGetPhoneToken] = useState<ReturnType<typeof loginPhoneToken> | null>(null)
+  const [getPhoneToken, setGetPhoneToken] = useState<TokenSource | null>(null)
   const [username, setUsername] = useState("")
   const [error, setError] = useState("")
   const [hint, setHint] = useState(false)
@@ -78,11 +98,37 @@ function Frame() {
   const field = "grid gap-1.5 text-sm font-medium"
   const host = serverHost
   const signOut = () => {
-    void getPhoneToken?.signOut()
+    void getPhoneToken?.signOut?.()
     setGetPhoneToken(null)
     setCable(null)
     post({ type: "voipappz-status", status: "idle", ready: false, cable: "off" })
   }
+  const hasSource = useRef(false)
+  hasSource.current = Boolean(getPhoneToken)
+  const latestSignOut = useRef(signOut)
+  latestSignOut.current = signOut
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!HOST || event.origin !== HOST || event.source !== window.parent) return
+      const { type, id, token, error: refusal } = (event.data ?? {}) as Record<string, unknown>
+      // Not while a phone is signed in: replacing its token source would drop a live call.
+      if (type === "voipappz-sign-in" && TRUSTED_SERVER && !hasSource.current) {
+        setError("")
+        setGetPhoneToken(() => hostToken)
+      }
+      if (type === "voipappz-sign-out") latestSignOut.current()
+      const request = type === "voipappz-token" && typeof id === "string" ? waiting.get(id) : undefined
+      if (request) {
+        if (typeof token === "string" && token) request.resolve(token)
+        else request.reject(new Error(typeof refusal === "string" && refusal ? refusal : "The page around this phone supplied no phone token"))
+      }
+    }
+    window.addEventListener("message", onMessage)
+    // Tells the embedding page the frame is listening, so it can send `voipappz-sign-in`.
+    post({ type: "voipappz-status", status: "idle", ready: false, cable: "off" })
+    return () => window.removeEventListener("message", onMessage)
+  }, [])
 
   // The embedding page fits the frame to the phone, so a short sign-in form is not a tall empty box.
   const main = useRef<HTMLElement>(null)
@@ -112,6 +158,7 @@ function Frame() {
             setError(failure.message)
             setGetPhoneToken(null)
             setCable(null)
+            post({ type: "voipappz-status", status: "idle", ready: false, cable: "off", error: failure.message })
           }}
         >
           <Phone />
