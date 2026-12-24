@@ -19,7 +19,7 @@ export const VoipPhoneContext = createContext(null);
 
 export function useVoipPhone() {
   const ctx = useContext(VoipPhoneContext);
-  if (!ctx) throw new Error('useVoipPhone must be used inside <VoipPhoneProvider> (or <VoipPhone>)');
+  if (!ctx) throw new Error('useVoipPhone must be used inside <VoipPhoneProvider>');
   return ctx;
 }
 
@@ -154,7 +154,7 @@ export function VoipPhoneProvider({
   }, [acceptSettings, fail, fetchSettings, register, revoke, stopRenewal]);
 
   const signIn = useCallback(async () => {
-    if (!props.current.getPhoneToken) throw new Error('VoipPhone needs a getPhoneToken function');
+    if (!props.current.getPhoneToken) throw new Error('VoipPhoneProvider needs a getPhoneToken function to sign in');
     const gen = ++genRef.current;
     stopRenewal();
     heldOff.current = false;

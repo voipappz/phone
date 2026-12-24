@@ -100,7 +100,7 @@ function CallButton({ number }: { number: string }) {
 }
 ```
 
-`useVoipPhone()` returns: `status` (`idle | connecting | registered | unregistered | reconnecting | failed`), `connected`, `account`, `call`, `muted`, `held`, `doNotDisturb`, `networkAvailable`, `lastError`, and the actions `signIn`, `signOut`, `dial(number)`, `answer`, `hangup`, `sendDtmf(digit)`, `setMuted(bool)`, `setHeld(bool)`, `setDoNotDisturb(bool)`, `transferBlind(number)`, `getDiagnostics()`. The engine also exposes attended-transfer actions (`startAttendedTransfer`, `completeAttendedTransfer`, `cancelAttendedTransfer`), which are not in the shipped types.
+`useVoipPhone()` returns: `status` (`idle | connecting | registered | unregistered | reconnecting | failed`), `connected`, `account`, `call`, `muted`, `held`, `doNotDisturb`, `networkAvailable`, `lastError`, and the actions `signIn`, `signOut`, `dial(number)`, `answer`, `hangup`, `sendDtmf(digit)`, `setMuted(bool)`, `setHeld(bool)`, `setDoNotDisturb(bool)`, `transferBlind(number)`, `getDiagnostics()`. It also returns the attended-transfer actions `startAttendedTransfer(number)`, `completeAttendedTransfer()`, `cancelAttendedTransfer()` with `transfer` and `consult` state, `logs` and `clearLogs()`, and, for an app that manages sign-in itself (no `getPhoneToken`, `autoConnect={false}`), `register(credentials, { wssUrl, domain })` and `unregister()`.
 
 A call that has ended stays in `call` with `state: 'ended'` for about a second: treat `call && call.state !== 'ended'` as "on a call". Give every phone button `type="button"` so it never submits a surrounding form.
 
