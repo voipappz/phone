@@ -24,8 +24,11 @@ export interface PhoneOptions {
 }
 
 export interface VoipPhoneProviderProps {
-  /** Returns the phone token, or your token route's JSON. Throw an error with a `status` on failure. */
-  getPhoneToken: () => string | { token: string } | Promise<string | { token: string }>;
+  /**
+   * Returns the phone token, or your token route's JSON. Throw an error with a `status` on failure.
+   * Leave it out only when your app manages sign-in itself with `register` and `unregister`.
+   */
+  getPhoneToken?: () => string | { token: string } | Promise<string | { token: string }>;
   options?: PhoneOptions;
   /** Sign in on mount. Default true. */
   autoConnect?: boolean;
@@ -50,6 +53,24 @@ export interface VoipPhone {
   lastError: string | null;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  /**
+   * For an app that manages sign-in itself (no `getPhoneToken`, `autoConnect={false}`): register with SIP
+   * credentials it already holds, and unregister. Do not mix with `signIn` and `signOut`.
+   */
+  register: (
+    credentials: { username: string; password: string; domain?: string; displayName?: string },
+    overrides?: PhoneOptions & { domain?: string },
+  ) => Promise<void>;
+  unregister: () => Promise<void>;
+  /** The current transfer, if any, and the consult call of an attended transfer. */
+  transfer: { kind: string; target: string; phase: string; code?: number; reason?: string } | null;
+  consult: PhoneCall | null;
+  startAttendedTransfer: (target: string) => Promise<void>;
+  completeAttendedTransfer: () => Promise<void>;
+  cancelAttendedTransfer: () => Promise<void>;
+  /** Recent SIP log entries, newest last. */
+  logs: { ts: number; level: string; category: string; content: string }[];
+  clearLogs: () => void;
   dial: (target: string) => Promise<void>;
   answer: () => Promise<void>;
   hangup: () => Promise<void>;

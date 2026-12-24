@@ -152,7 +152,7 @@ Every component reads the phone through `useVoipPhone()`, and your own code can 
 const { status, connected, account, call, muted, held, lastError, dial, answer, hangup } = useVoipPhone();
 ```
 
-It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer has no component yet; build it on the hook.
+It also returns `signIn`, `signOut`, `sendDtmf`, `setMuted`, `setHeld`, `transferBlind`, `doNotDisturb`, `setDoNotDisturb`, `networkAvailable` and `getDiagnostics`. Dial when `connected` is `true` and there is no live call (`call && call.state !== 'ended'`). Attended transfer has no component yet; build it on the hook (`startAttendedTransfer`, `completeAttendedTransfer`, `cancelAttendedTransfer`, with `transfer` and `consult` for its state). An app that already manages its own phone tokens can leave `getPhoneToken` out, set `autoConnect={false}`, and call `register(credentials, { wssUrl, domain })` and `unregister()` from the hook itself.
 
 ### Live events over the cable
 
